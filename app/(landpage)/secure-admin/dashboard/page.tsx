@@ -69,6 +69,15 @@ const Dashboard = () => {
       color: 'bg-orange-500',
       loading: blogsLoading,
     },
+    {
+      name: 'Ticket Support',
+      value: 0, // Placeholder for ticket support count
+      icon: ListCheck,
+      change: '+0%',
+      changeType: 'positive',
+    color: 'bg-yellow-500',
+    loading: false, // Placeholder for loading state
+  },
   ];
 
   return (

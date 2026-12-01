@@ -1,5 +1,6 @@
 import {
   UserCog,
+  Ticket,
   Gift,
   UtensilsCrossed,
   ShieldCheck,
@@ -7,6 +8,7 @@ import {
   TrendingUp,
   KeyRound,
   LucideIcon,
+
 } from 'lucide-react';
 import { IconType } from 'react-icons';
 import { BsClock } from 'react-icons/bs';
@@ -61,6 +63,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     href: '/secure-admin/content-moderation',
     icon: ShieldCheck,
   },
+ 
   {
     name: 'Ad Placements',
     href: '/secure-admin/ad-placements',
@@ -75,5 +78,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     name: 'Roles',
     href: '/secure-admin/roles',
     icon: KeyRound,
+  },
+  {
+    name: 'support Tickets',
+    href: '/secure-admin/tickets',
+    icon: Ticket,
   },
 ];

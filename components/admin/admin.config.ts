@@ -8,6 +8,7 @@ import {
   KeyRound,
   MessageSquareText,
   Building2,
+  Ticket,
   LucideIcon,
 } from 'lucide-react';
 import { IconType } from 'react-icons';
@@ -92,5 +93,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     name: 'Roles',
     href: '/secure-admin/roles',
     icon: KeyRound,
+  },
+  {
+    name: 'Support Tickets',
+    href: '/secure-admin/tickets',
+    icon: Ticket,
   },
 ];

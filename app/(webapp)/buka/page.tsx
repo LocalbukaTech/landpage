@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { BukaCategory } from '@/components/buka/BukaCategory';
 import { BukaRestaurant } from '@/components/buka/BukaCard';
@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { DisplayAd } from '@/components/ads/DisplayAd';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useSearchRestaurants,
   useTrendingRestaurants,
@@ -72,13 +72,62 @@ export default function BukaPage() {
   const { requireAuth } = useRequireAuth();
   const { lat, lng, loading: loadingGeo } = useGeolocation();
   const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka.gif')");
+  const [isNavigatingBack, setIsNavigatingBack] = useState(false);
+  const backFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    router.prefetch('/');
     const timer = setTimeout(() => {
       setHeroBgUrl("url('/images/buka_hero.png')");
     }, 3000); // Adjust this value to match your GIF duration
-    return () => clearTimeout(timer);
-  }, []);
+    return () => {
+      clearTimeout(timer);
+      if (backFallbackTimerRef.current) {
+        clearTimeout(backFallbackTimerRef.current);
+      }
+    };
+  }, [router]);
+
+  const handleGoBack = useCallback(() => {
+    if (isNavigatingBack) return;
+    setIsNavigatingBack(true);
+
+    let sameOriginReferrerPath: string | null = null;
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.origin === window.location.origin) {
+          sameOriginReferrerPath = `${refUrl.pathname}${refUrl.search}${refUrl.hash}`;
+        }
+      }
+    } catch {
+      sameOriginReferrerPath = null;
+    }
+
+    const fallbackTarget =
+      sameOriginReferrerPath && sameOriginReferrerPath !== '/buka'
+        ? sameOriginReferrerPath
+        : '/';
+
+    const canGoBackInApp =
+      typeof window !== 'undefined' &&
+      window.history.length > 1 &&
+      (!document.referrer || Boolean(sameOriginReferrerPath));
+
+    if (canGoBackInApp) {
+      router.back();
+    } else {
+      router.push(fallbackTarget);
+    }
+
+    // Failsafe: if soft navigation stalls behind heavy hero media (e.g. 23MB buka.gif),
+    // force a hard navigation so the user isn't stuck waiting ~10s with no response.
+    backFallbackTimerRef.current = setTimeout(() => {
+      if (window.location.pathname === '/buka') {
+        window.location.assign(fallbackTarget);
+      }
+    }, 1500);
+  }, [isNavigatingBack, router]);
 
   // Fetch unified restaurants for user location
   const { data: searchResponse, isLoading: isLoadingSearch } =
@@ -223,10 +272,16 @@ export default function BukaPage() {
             <div className='absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent' />
 
             <button
-              onClick={() => router.push('/')}
-              className='absolute top-4 left-4 md:top-8 md:left-8 z-10 flex items-center justify-center w-10 h-10 rounded-full border border-white/40 text-white hover:bg-white/10 transition-colors bg-transparent cursor-pointer'
+              type='button'
+              onClick={handleGoBack}
+              disabled={isNavigatingBack}
+              className='absolute top-4 left-4 md:top-8 md:left-8 z-20 flex items-center justify-center w-10 h-10 rounded-full border border-white/40 text-white hover:bg-white/10 active:scale-95 transition-all bg-black/20 backdrop-blur-xs cursor-pointer disabled:opacity-70'
               aria-label='Go back'>
-              <ArrowLeft size={20} />
+              {isNavigatingBack ? (
+                <Loader2 size={18} className='animate-spin' />
+              ) : (
+                <ArrowLeft size={20} />
+              )}
             </button>
 
             <Image

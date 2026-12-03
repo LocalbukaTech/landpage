@@ -27,9 +27,14 @@ export function useCreateTeamMutation(
     FormData
   >
 ) {
+  const queryClient = useQueryClient();
   return useMutation<CreateTeamResponse, AxiosError<ApiError>, FormData>({
-    mutationFn: (data: FormData) => teamsService.create(data),
     ...options,
+    mutationFn: (data: FormData) => teamsService.create(data),
+    onSuccess: (...args) => {
+      queryClient.invalidateQueries({queryKey: queryKeys.teams.all});
+      options?.onSuccess?.(...args);
+    },
   });
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo} from 'react';
-import {BarChart3, Users, ListCheck, FileText, MessageSquareText, Loader2} from 'lucide-react';
+import {BarChart3, Users, ListCheck, FileText, MessageSquareText, Ticket, Loader2} from 'lucide-react';
 import {useAdminTeamsQuery} from '@/lib/api/services/teams.hooks';
 import {useWaitlistQuery} from '@/lib/api/services/waitlist.hooks';
 import {useBlogsQuery} from '@/lib/api/services/blog.hooks';
@@ -84,6 +84,15 @@ const Dashboard = () => {
       changeType: 'positive',
       color: 'bg-yellow-500',
       loading: contactsLoading,
+    },
+    {
+      name: 'Ticket Support',
+      value: 0,
+      icon: Ticket,
+      change: '+0%',
+      changeType: 'positive',
+      color: 'bg-amber-500',
+      loading: false,
     },
   ];
 

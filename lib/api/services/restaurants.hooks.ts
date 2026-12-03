@@ -105,13 +105,14 @@ export const useRestaurant = (id: string, enabled = true) => {
   });
 };
 
-export const useSavedRestaurants = () => {
+export const useSavedRestaurants = (enabled = true) => {
   return useQuery({
     queryKey: [...queryKeys.restaurants.saved()],
     queryFn: async () => {
       const response = await restaurantsService.getSavedRestaurants();
       return response.data;
     },
+    enabled,
   });
 };
 

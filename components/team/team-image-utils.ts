@@ -1,11 +1,24 @@
 /**
- * Flexible image preparation for team member headshots.
- * Accepts any standard image (JPG, PNG, WebP, GIF, etc.) of any aspect ratio
- * and gently downscales oversized files client-side so uploads are fast and reliable.
+ * Balanced image validation & optimization for team member headshots.
+ * Keeps /team cards crisp without forcing exact pixel dimensions:
+ * - Allowed formats: JPG, PNG, WebP (blocks GIFs, SVGs, non-photo formats)
+ * - File size: max 10 MB raw upload (auto-compressed/resized to max 1200px)
+ * - Minimum resolution: 300×300 px (prevents blurry/pixelated cards)
+ * - Aspect ratio: between 0.4 (1:2.5) and 1.8 (1.8:1) — accepts normal portraits,
+ *   squares, and headshots while blocking ultra-wide banners/screenshots
  */
 
-const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10 MB raw upload ceiling
-const MAX_DIMENSION_PX = 1200; // Crisp on 301x400 cards & retina screens without bloated payloads
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MIN_DIMENSION_PX = 300;
+const MAX_DIMENSION_PX = 1200;
+const MIN_ASPECT_RATIO = 0.4; // taller than 1:2.5
+const MAX_ASPECT_RATIO = 1.8; // wider than 1.8:1 (blocks desktop banners/screenshots)
 const JPEG_QUALITY = 0.88;
 
 export interface PreparedTeamImage {
@@ -16,8 +29,8 @@ export interface PreparedTeamImage {
 }
 
 export async function prepareTeamImage(file: File): Promise<PreparedTeamImage> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
+  if (!ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
+    throw new Error('Please upload a JPG, PNG, or WebP photo (GIFs and SVGs are not supported).');
   }
 
   if (file.size > MAX_RAW_FILE_BYTES) {
@@ -36,6 +49,20 @@ export async function prepareTeamImage(file: File): Promise<PreparedTeamImage> {
     });
 
     const { naturalWidth: origW, naturalHeight: origH } = img;
+
+    if (origW < MIN_DIMENSION_PX || origH < MIN_DIMENSION_PX) {
+      throw new Error(
+        `Photo is too small (${origW}×${origH}px). Please upload a clearer photo at least ${MIN_DIMENSION_PX}×${MIN_DIMENSION_PX}px.`
+      );
+    }
+
+    const aspectRatio = origW / origH;
+    if (aspectRatio > MAX_ASPECT_RATIO || aspectRatio < MIN_ASPECT_RATIO) {
+      throw new Error(
+        'Photo shape is too wide or too narrow for a profile card. Please upload a portrait or square headshot.'
+      );
+    }
+
     const needsResize = origW > MAX_DIMENSION_PX || origH > MAX_DIMENSION_PX;
     const needsCompress = file.size > 1.5 * 1024 * 1024;
 

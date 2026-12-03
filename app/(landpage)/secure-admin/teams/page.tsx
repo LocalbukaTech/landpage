@@ -908,11 +908,14 @@ const TeamsPage = () => {
                 </div>
                 <div className='flex-1 min-w-0'>
                   <label className='block text-xs font-medium mb-1'>
-                    Profile Photo <span className='text-muted-foreground'>(Any JPG, PNG, or WebP)</span>
+                    Profile Photo{' '}
+                    <span className='text-muted-foreground'>
+                      (Portrait/square JPG, PNG, or WebP · min 300×300px · max 10MB)
+                    </span>
                   </label>
                   <input
                     type='file'
-                    accept='image/*'
+                    accept='image/jpeg,image/png,image/webp'
                     onChange={handleAddImageChange}
                     className='w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90'
                   />
@@ -1340,12 +1343,12 @@ const TeamsPage = () => {
                 <label className='block text-xs font-medium mb-1'>
                   Replace Photo{' '}
                   <span className='text-muted-foreground'>
-                    (optional — any JPG, PNG, or WebP)
+                    (optional — portrait/square JPG, PNG, or WebP · min 300×300px)
                   </span>
                 </label>
                 <input
                   type='file'
-                  accept='image/*'
+                  accept='image/jpeg,image/png,image/webp'
                   onChange={handleEditImageChange}
                   className='w-full px-3 py-2 text-xs border rounded-lg bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700'
                 />

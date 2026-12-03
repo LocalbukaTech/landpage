@@ -196,14 +196,14 @@ const TeamForm = () => {
                         type='file'
                         id='image'
                         name='image'
-                        accept='image/*'
+                        accept='image/jpeg,image/png,image/webp'
                         required
                         onChange={handleImageChange}
                         className='w-full text-sm text-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90'
                       />
                       <p className='mt-2 text-xs text-muted-foreground'>
-                        Any JPG, PNG, or WebP photo works (up to 10MB) — no manual
-                        resizing needed.
+                        Portrait or square JPG, PNG, or WebP (min 300×300px, max
+                        10MB) — auto-optimized on upload.
                       </p>
                       {imageProcessing && (
                         <p className='mt-1 text-xs text-primary font-medium'>

@@ -34,13 +34,14 @@ export const useCommunityFeed = (idOrSlug: string, params?: FeedParams) => {
   });
 };
 
-export const useMyMemberships = () => {
+export const useMyMemberships = (enabled = true) => {
   return useQuery({
     queryKey: [...queryKeys.community.memberships()],
     queryFn: async () => {
       const response = await communityService.getMyMemberships();
       return response.data;
     },
+    enabled,
   });
 };
 

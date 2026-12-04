@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { Compass, Loader2, LogIn } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/AuthContext';
 import { BackCircleButton } from '@/components/ui/BackCircleButton';
 import {
   useMyMemberships,
@@ -27,7 +29,8 @@ interface CommunityMembershipsListProps {
 export function CommunityMembershipsList({ onBack }: CommunityMembershipsListProps = {}) {
   const router = useRouter();
   const { toast } = useToast();
-  const { data: liveMemberships, refetch } = useMyMemberships();
+  const { isAuthenticated, openAuthModal } = useAuth();
+  const { data: liveMemberships, isLoading, refetch } = useMyMemberships(isAuthenticated);
   const joinMutation = useJoinCommunity();
   const leaveMutation = useLeaveCommunity();
   const [memberships, setMemberships] = useState<MembershipItem[]>([]);
@@ -127,7 +130,7 @@ export function CommunityMembershipsList({ onBack }: CommunityMembershipsListPro
   };
 
   return (
-    <div className='w-full max-w-5xl space-y-6 text-white'>
+    <div className='w-full shrink-0 max-w-5xl space-y-6 text-white pb-24 md:pb-10'>
       {/* Header */}
       <div className='pb-4 border-b border-white/10 flex items-center gap-3.5'>
         <BackCircleButton onClick={handleBack} size={26} />
@@ -136,7 +139,65 @@ export function CommunityMembershipsList({ onBack }: CommunityMembershipsListPro
         </h1>
       </div>
 
-      {/* Cards Grid */}
+      {/* Cards Grid / Auth / Loading / Empty States */}
+      {!isAuthenticated ? (
+        <div className='rounded-2xl sm:rounded-3xl border border-white/10 bg-[#1c1c1d] p-6 sm:p-10 text-center space-y-4'>
+          <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d] border border-[#f5c94d]/30'>
+            <LogIn className='h-6 w-6' />
+          </div>
+          <div className='space-y-1.5 max-w-md mx-auto'>
+            <h2 className='text-lg sm:text-xl font-bold text-white'>
+              Sign in to view your memberships
+            </h2>
+            <p className='text-xs sm:text-sm text-zinc-400'>
+              Sign in with your LocalBuka account to access communities you&apos;ve joined and manage your memberships.
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center justify-center gap-3 pt-1'>
+            <button
+              type='button'
+              onClick={() => openAuthModal()}
+              className='rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer'
+            >
+              Sign In
+            </button>
+            <button
+              type='button'
+              onClick={handleBack}
+              className='rounded-full bg-white/10 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition-all cursor-pointer'
+            >
+              Explore Communities
+            </button>
+          </div>
+        </div>
+      ) : isLoading ? (
+        <div className='rounded-2xl sm:rounded-3xl border border-white/10 bg-[#1c1c1d] p-10 text-center space-y-3'>
+          <Loader2 className='h-7 w-7 animate-spin text-[#f5c94d] mx-auto' />
+          <p className='text-xs sm:text-sm text-zinc-400'>Loading your memberships...</p>
+        </div>
+      ) : memberships.length === 0 ? (
+        <div className='rounded-2xl sm:rounded-3xl border border-white/10 bg-[#1c1c1d] p-6 sm:p-10 text-center space-y-4'>
+          <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d]'>
+            <Compass className='h-6 w-6' />
+          </div>
+          <div className='space-y-1.5 max-w-md mx-auto'>
+            <h2 className='text-lg sm:text-xl font-bold text-white'>
+              No community memberships yet
+            </h2>
+            <p className='text-xs sm:text-sm text-zinc-400'>
+              Explore LocalBuka food communities to join discussions, discover recipes, and follow creators.
+            </p>
+          </div>
+          <button
+            type='button'
+            onClick={handleBack}
+            className='inline-flex items-center gap-2 rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer'
+          >
+            <Compass className='h-4 w-4' />
+            <span>Explore Communities</span>
+          </button>
+        </div>
+      ) : (
       <div className='grid grid-cols-1 md:grid-cols-2 gap-5 pt-2'>
         {memberships.map((item) => {
           const isActive = item.status === 'active';
@@ -209,6 +270,7 @@ export function CommunityMembershipsList({ onBack }: CommunityMembershipsListPro
           );
         })}
       </div>
+      )}
 
       {/* Cancel Confirmation Modal */}
       {cancellingItem && (

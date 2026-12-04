@@ -511,7 +511,7 @@ function CommunityPageContent() {
   return (
     <MainLayout>
       {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
-      <div className="w-full max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-3 sm:pt-6 pb-24 md:pb-10 text-white min-h-[calc(100dvh-120px)] overflow-x-clip">
+      <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-3 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
         {/* ── Top Header with Responsive View Mode Switcher ── */}
         <div className="mb-4 sm:mb-7 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4 border-b border-white/8 pb-4 sm:pb-5">
           <div className="flex items-start justify-between gap-3">

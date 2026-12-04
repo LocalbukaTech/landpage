@@ -536,13 +536,73 @@ function CommunityPageContent() {
     <MainLayout>
       {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
       <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-2.5 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
-        {/* ── Mobile Top Category Pill Strip (Hidden when inside active Creator Dashboard so Dashboard tabs sit directly under top bar like Figma) ── */}
-        {!(
-          viewMode === "creator" &&
-          effectiveCreatorStep === "dashboard" &&
-          isAuthenticated &&
-          Boolean(latestCreatedCommunity)
-        ) && (
+        {/* ── Responsive Top Header with View Mode Switcher (Mobile + Desktop) ── */}
+        <div className="mb-4 md:mb-7 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-white/8 pb-4 md:pb-5">
+          <div className="hidden md:block space-y-0.5 min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white">
+              Community
+            </h1>
+            <p className="text-sm text-zinc-400 leading-snug">
+              Discover food communities, connect with creators, and share authentic dishes
+            </p>
+          </div>
+
+          <div className="w-full md:w-auto">
+            <div className="flex md:inline-flex items-center justify-between md:justify-start gap-1 rounded-full bg-[#202020] p-1 border border-white/5 overflow-x-auto scrollbar-none">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("explore");
+                  setIsCheckingOut(false);
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "explore"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
+              >
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                <span>Explore</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("creator");
+                  setCreatorStep("form");
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "creator" && creatorStep !== "dashboard"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>Creator Community</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("creator");
+                  setCreatorStep("dashboard");
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "creator" && creatorStep === "dashboard"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
+              >
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
+                <span>Creator Dashboard</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Mobile Top Category Pill Strip (Shown in Explore & Memberships) ── */}
+        {(viewMode === "explore" || viewMode === "memberships") && (
         <div
           ref={mobilePillBarRef}
           className="md:hidden mb-4 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3"
@@ -572,42 +632,6 @@ function CommunityPageContent() {
           })}
           <button
             type="button"
-            data-active-pill={
-              viewMode === "creator" && creatorStep !== "dashboard" ? "true" : undefined
-            }
-            onClick={() => {
-              setViewMode("creator");
-              setCreatorStep("form");
-            }}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
-              viewMode === "creator" && creatorStep !== "dashboard"
-                ? "bg-[#FFC533] text-black font-bold shadow-sm"
-                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
-            )}
-          >
-            Creator community
-          </button>
-          <button
-            type="button"
-            data-active-pill={
-              viewMode === "creator" && creatorStep === "dashboard" ? "true" : undefined
-            }
-            onClick={() => {
-              setViewMode("creator");
-              setCreatorStep("dashboard");
-            }}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
-              viewMode === "creator" && creatorStep === "dashboard"
-                ? "bg-[#FFC533] text-black font-bold shadow-sm"
-                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
-            )}
-          >
-            Dashboard
-          </button>
-          <button
-            type="button"
             data-active-pill={viewMode === "memberships" ? "true" : undefined}
             onClick={() => setViewMode("memberships")}
             className={cn(
@@ -621,71 +645,6 @@ function CommunityPageContent() {
           </button>
         </div>
         )}
-
-        {/* ── Desktop Top Header with View Mode Switcher ── */}
-        <div className="hidden md:flex mb-7 flex-row items-center justify-between gap-4 border-b border-white/8 pb-5">
-          <div className="space-y-0.5 min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white">
-              Community
-            </h1>
-            <p className="text-sm text-zinc-400 leading-snug">
-              Discover food communities, connect with creators, and share authentic dishes
-            </p>
-          </div>
-
-          <div className="w-auto">
-            <div className="inline-flex items-center gap-1 rounded-full bg-[#202020] p-1 border border-white/5">
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode("explore");
-                  setIsCheckingOut(false);
-                }}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                  viewMode === "explore"
-                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
-                    : "text-white/60 hover:text-white"
-                )}
-              >
-                <Compass className="h-3.5 w-3.5 shrink-0" />
-                <span>Explore</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode("creator");
-                  setCreatorStep("form");
-                }}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                  viewMode === "creator" && creatorStep !== "dashboard"
-                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
-                    : "text-white/60 hover:text-white"
-                )}
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span>Creator Community</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode("creator");
-                  setCreatorStep("dashboard");
-                }}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
-                  viewMode === "creator" && creatorStep === "dashboard"
-                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
-                    : "text-white/60 hover:text-white"
-                )}
-              >
-                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
-                <span>Creator Dashboard</span>
-              </button>
-            </div>
-          </div>
-        </div>
 
         {/* ── View 0: My Memberships ── */}
         {viewMode === "memberships" && (

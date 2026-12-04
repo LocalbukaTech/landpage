@@ -305,11 +305,11 @@ export function CreatorPaymentPortal({
       </button>
 
       {/* Main Payment Container Card */}
-      <div className="bg-[#181818] rounded-[25px] overflow-hidden shadow-2xl border border-white/5 flex flex-col lg:flex-row">
+      <div className="bg-[#181818] rounded-2xl sm:rounded-[25px] overflow-hidden shadow-2xl border border-white/5 flex flex-col lg:flex-row">
         {/* Left Side - White Form Container */}
-        <div className="w-full lg:w-[600px] bg-white text-gray-900 p-7 lg:p-10 rounded-[25px] lg:rounded-r-none flex flex-col justify-between">
+        <div className="w-full lg:w-[600px] bg-white text-gray-900 p-4 sm:p-7 lg:p-10 rounded-2xl sm:rounded-[25px] lg:rounded-r-none flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-900">
                 Payment Method &amp; Gateway
               </h2>
@@ -484,8 +484,8 @@ export function CreatorPaymentPortal({
                 />
               </div>
 
-              <div className="flex items-center gap-3 max-w-[462px]">
-                <div className="flex-1">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 max-w-[462px]">
+                <div className="col-span-2 sm:flex-1">
                   <label className="block text-xs font-semibold text-gray-900 mb-1.5">
                     Card number (end in 4417 to test failure)
                   </label>
@@ -495,12 +495,12 @@ export function CreatorPaymentPortal({
                     maxLength={19}
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
+                    className="w-full px-4 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
                   />
                 </div>
 
-                <div className="w-[76px]">
-                  <label className="block text-xs font-semibold text-gray-900 mb-1.5 text-center">
+                <div className="w-full sm:w-[76px]">
+                  <label className="block text-xs font-semibold text-gray-900 mb-1.5 sm:text-center">
                     Exp
                   </label>
                   <input
@@ -509,12 +509,12 @@ export function CreatorPaymentPortal({
                     maxLength={5}
                     value={expDate}
                     onChange={(e) => setExpDate(e.target.value)}
-                    className="w-full px-2 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
+                    className="w-full px-2 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-base sm:text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
                   />
                 </div>
 
-                <div className="w-[72px]">
-                  <label className="block text-xs font-semibold text-gray-900 mb-1.5 text-center">
+                <div className="w-full sm:w-[72px]">
+                  <label className="block text-xs font-semibold text-gray-900 mb-1.5 sm:text-center">
                     CCV
                   </label>
                   <input
@@ -523,7 +523,7 @@ export function CreatorPaymentPortal({
                     maxLength={4}
                     value={cvv}
                     onChange={(e) => setCvv(e.target.value)}
-                    className="w-full px-2 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
+                    className="w-full px-2 py-3 bg-[#ECEEF1] border-none rounded-[5px] text-gray-900 text-base sm:text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#FFC533]/40 transition-all h-[46px]"
                   />
                 </div>
               </div>

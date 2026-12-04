@@ -118,40 +118,42 @@ export function CreatorDashboard({
     community?.coverImage ||
     "/images/community/cover-1.jpg";
 
-  const [posts, setPosts] = useState<CommunityPost[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            const realOnly = parsed
-              .filter((p: any) => p && !SEED_PLACEHOLDER_POST_IDS.has(p.id))
-              .map((p: CommunityPost) => {
-                // Clean up any old saved post that had the hardcoded @chef_tolu placeholder
-                if (
-                  p.authorHandle === "@chef_tolu" ||
-                  p.authorName === "Chef Tolu"
-                ) {
-                  return {
-                    ...p,
-                    authorName: realAuthorName,
-                    authorHandle: realAuthorHandle,
-                    authorAvatar: realAuthorAvatar,
-                    communityName: community?.name || p.communityName,
-                  };
-                }
-                return p;
-              });
-            return realOnly;
-          }
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+
+  // Restore locally cached posts strictly after mount hydration to prevent SSR mismatch
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const realOnly = parsed
+            .filter((p: any) => p && !SEED_PLACEHOLDER_POST_IDS.has(p.id))
+            .map((p: CommunityPost) => {
+              if (
+                p.authorHandle === "@chef_tolu" ||
+                p.authorName === "Chef Tolu"
+              ) {
+                return {
+                  ...p,
+                  authorName: realAuthorName,
+                  authorHandle: realAuthorHandle,
+                  authorAvatar: realAuthorAvatar,
+                  communityName: community?.name || p.communityName,
+                };
+              }
+              return p;
+            });
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setPosts(realOnly);
         }
-      } catch {
-        // ignore storage errors
       }
+    } catch {
+      // ignore storage errors
     }
-    return [];
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Keep existing posts' author handle synced once authUser hydrates from cookies
   useEffect(() => {
@@ -394,7 +396,7 @@ export function CreatorDashboard({
       </div>
 
       {/* Tab Panels */}
-      <div className="w-full pb-16">
+      <div className="w-full pb-24 md:pb-16">
         {activeTab === "Overview" && (
           <OverviewTab
             posts={mergedPosts}

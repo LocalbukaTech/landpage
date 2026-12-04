@@ -515,12 +515,12 @@ export function MembersTab({
           filteredMembers.map((member) => (
             <div
               key={member.id}
-              className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-white/[0.03] transition-colors"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 hover:bg-white/[0.03] transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <MemberAvatar src={member.avatar} name={member.name} />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-sm font-semibold text-white truncate">
                       {member.name}
                     </span>
@@ -534,7 +534,7 @@ export function MembersTab({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap pl-12 sm:pl-0">
                 <span
                   className={cn(
                     "rounded-full px-3 py-1 text-[11px] font-semibold",

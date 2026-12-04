@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import {
   ImageIcon,
@@ -15,6 +15,9 @@ import {
   ShieldCheck,
   AlertCircle,
   TrendingUp,
+  Loader2,
+  LogIn,
+  LayoutDashboard,
 } from 'lucide-react';
 
 const PRESET_AVATARS = [
@@ -115,6 +118,11 @@ interface CreatorCommunityFormProps {
   initialData?: Partial<CreatorCommunityFormData>;
   onSelectPaidPlan: (formData: CreatorCommunityFormData) => void;
   onSelectFreePlan: (formData: CreatorCommunityFormData) => void;
+  isSubmitting?: boolean;
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
+  existingCommunity?: { name: string; slug: string } | null;
+  onGoToDashboard?: () => void;
 }
 
 export const MIN_PAID_PRICE = 2000;
@@ -124,10 +132,52 @@ export const MIN_PAID_PRICE = 2000;
  */
 export const PAID_COMMUNITIES_ENABLED = false;
 
+async function compressCoverImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected photo.'));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) {
+        reject(new Error('Could not read the selected photo.'));
+        return;
+      }
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Invalid image file. Please select a JPG, PNG, or WebP photo.'));
+      img.onload = () => {
+        const maxDim = 800;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function CreatorCommunityForm({
   initialData,
   onSelectPaidPlan,
   onSelectFreePlan,
+  isSubmitting = false,
+  isAuthenticated = true,
+  onRequireAuth,
+  existingCommunity = null,
+  onGoToDashboard,
 }: CreatorCommunityFormProps) {
   const [name, setName] = useState(initialData?.name || '');
   const [bio, setBio] = useState(initialData?.bio || '');
@@ -138,6 +188,7 @@ export function CreatorCommunityForm({
     initialData?.avatar || PRESET_AVATARS[0]
   );
   const [customAvatar, setCustomAvatar] = useState<string | null>(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
 
   // Cost Bracket & Pricing state (Base plan starts at ₦2,000 minimum and moves upward)
   const [costBracket, setCostBracket] = useState<CostBracketId>(
@@ -158,9 +209,14 @@ export function CreatorCommunityForm({
     '7_day_hold' | 'weekly' | 'biweekly' | 'monthly'
   >(initialData?.payoutSchedule || '7_day_hold');
   const [scheduledLaunchDate, setScheduledLaunchDate] = useState<string>(
-    initialData?.scheduledLaunchDate ||
-      new Date().toISOString().split('T')[0]
+    initialData?.scheduledLaunchDate || ''
   );
+
+  useEffect(() => {
+    if (!scheduledLaunchDate) {
+      setScheduledLaunchDate(new Date().toISOString().split('T')[0]);
+    }
+  }, [scheduledLaunchDate]);
 
   // Payment Method & Payout Bank Account state
   const [primaryPaymentMethod, setPrimaryPaymentMethod] = useState<string>(
@@ -247,17 +303,27 @@ export function CreatorCommunityForm({
     setCostBracket(matched ? matched.id : 'custom');
   };
 
-  const handleCustomImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCustomImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setCustomAvatar(reader.result);
-          setSelectedAvatar(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setFormError(null);
+    if (!file.type.startsWith('image/')) {
+      setFormError('Please select a JPG, PNG, or WebP image file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError('Cover image must be under 10MB.');
+      return;
+    }
+    setIsProcessingImage(true);
+    try {
+      const compressed = await compressCoverImage(file);
+      setCustomAvatar(compressed);
+      setSelectedAvatar(compressed);
+    } catch (err: any) {
+      setFormError(err?.message || 'Could not process image. Please try another photo.');
+    } finally {
+      setIsProcessingImage(false);
     }
   };
 
@@ -324,9 +390,16 @@ export function CreatorCommunityForm({
   };
 
   const handleFreeSubmit = () => {
+    if (isSubmitting) return;
     setFormError(null);
-    if (!name.trim()) {
-      setFormError('Please enter a name for your community.');
+    if (!name.trim() || name.trim().length < 3) {
+      setFormError('Please enter a community name (at least 3 characters).');
+      return;
+    }
+    if (bio.trim().length > 0 && bio.trim().length < 20) {
+      setFormError(
+        'Please write at least 20 characters in your community bio (or leave blank to use our default) so your community passes instant approval.'
+      );
       return;
     }
     setCategory('free');
@@ -334,9 +407,16 @@ export function CreatorCommunityForm({
   };
 
   const handlePaidSubmit = () => {
+    if (isSubmitting) return;
     setFormError(null);
-    if (!name.trim()) {
-      setFormError('Please enter a name for your community.');
+    if (!name.trim() || name.trim().length < 3) {
+      setFormError('Please enter a community name (at least 3 characters).');
+      return;
+    }
+    if (bio.trim().length > 0 && bio.trim().length < 20) {
+      setFormError(
+        'Please write at least 20 characters in your community bio so your community passes instant approval.'
+      );
       return;
     }
     if (!pricePerMonth || pricePerMonth < MIN_PAID_PRICE) {
@@ -360,18 +440,56 @@ export function CreatorCommunityForm({
   };
 
   return (
-    <div className="h-full flex flex-col justify-start px-6 sm:px-8 lg:px-10 py-7 lg:py-8 text-white bg-[#1a1a1a] overflow-y-auto">
+    <div className="h-full flex flex-col justify-start px-4 sm:px-8 lg:px-10 py-5 sm:py-7 lg:py-8 text-white bg-[#1a1a1a]">
       {/* ── Header ─────────────────────────────── */}
-      <div className="mb-5 text-left">
-        <h2 className="text-2xl sm:text-[26px] font-bold leading-tight text-white mb-1">
-          Welcome to Localbuka
-          <br />
-          Creator Community!
+      <div className="mb-4 sm:mb-5 text-left">
+        <h2 className="text-xl sm:text-[26px] font-bold leading-tight text-white mb-1.5">
+          Create Your LocalBuka Community
         </h2>
-        <p className="text-xs sm:text-sm text-gray-400">
-          Enter your community details, choose Free or Subscribed, pick your cost bracket (starting at ₦2,000 Base Plan upward), and link your payout account.
+        <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
+          Enter your community details, pick a cover photo, and launch your free food community in seconds.
         </p>
       </div>
+
+      {/* ── Unauthenticated Sign-in Prompt Banner ── */}
+      {!isAuthenticated && (
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#FFC533]/10 border border-[#FFC533]/30 px-4 py-3">
+          <div className="flex items-start gap-2.5 text-xs text-zinc-200">
+            <LogIn className="w-4 h-4 text-[#FFC533] shrink-0 mt-0.5" />
+            <span>Sign in with your LocalBuka account to publish and manage your community.</span>
+          </div>
+          {onRequireAuth && (
+            <button
+              type="button"
+              onClick={onRequireAuth}
+              className="shrink-0 rounded-full bg-[#FFC533] px-4 py-1.5 text-xs font-bold text-black hover:bg-[#e6b12d] transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              Sign In
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ── Already Owns Active Community Banner ── */}
+      {isAuthenticated && existingCommunity && (
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#22c55e]/10 border border-[#22c55e]/30 px-4 py-3">
+          <div className="flex items-start gap-2.5 text-xs text-zinc-200">
+            <LayoutDashboard className="w-4 h-4 text-[#4ade80] shrink-0 mt-0.5" />
+            <span>
+              You already manage <strong className="text-white">{existingCommunity.name}</strong>. Each creator manages 1 active community at a time.
+            </span>
+          </div>
+          {onGoToDashboard && (
+            <button
+              type="button"
+              onClick={onGoToDashboard}
+              className="shrink-0 rounded-full bg-[#4ade80] px-4 py-1.5 text-xs font-bold text-black hover:bg-[#22c55e] transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              Open Dashboard
+            </button>
+          )}
+        </div>
+      )}
 
       {formError && (
         <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-red-500/15 border border-red-500/40 px-4 py-3 text-xs text-red-300">
@@ -381,46 +499,57 @@ export function CreatorCommunityForm({
       )}
 
       {/* ── Step 1: Community Identity (Name & Bio) ── */}
-      <div className="space-y-3 mb-6">
+      <div className="space-y-3.5 mb-5 sm:mb-6">
         <div>
-          <label className="block text-xs font-medium text-gray-300 mb-1">
-            Community Name
+          <label htmlFor="community-name-input" className="block text-xs font-medium text-gray-300 mb-1.5">
+            Community Name <span className="text-[#FFC533]">*</span>
           </label>
           <input
+            id="community-name-input"
             type="text"
-            placeholder="e.g. Chef Amaka's VIP Kitchen"
+            placeholder="e.g. Lagos Suya Lovers"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all h-[46px]"
+            maxLength={80}
+            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all min-h-[46px]"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-300 mb-1">
-            Community Bio &amp; Purpose
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor="community-bio-input" className="block text-xs font-medium text-gray-300">
+              Community Bio &amp; Purpose
+            </label>
+            <span className="text-[11px] text-gray-500">
+              {bio.trim().length > 0 && bio.trim().length < 20
+                ? `${20 - bio.trim().length} more chars for instant approval`
+                : 'Optional'}
+            </span>
+          </div>
           <textarea
-            placeholder="Describe what members receive in your community (recipes, live cook-alongs, restaurant reviews...)"
+            id="community-bio-input"
+            placeholder="Describe what members receive in your community (recipes, food spots, reviews...)"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all resize-none h-[80px]"
+            rows={3}
+            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all resize-none min-h-[84px]"
           />
         </div>
       </div>
 
       {/* ── Step 2: Select Category (Free vs Subscribed/Paid) ── */}
-      <div className="mb-6">
+      <div className="mb-5 sm:mb-6">
         <p className="text-sm font-semibold text-white mb-3">
-          Select Community Model (Free or Subscribed)
+          Select Community Model
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Free Card */}
           <div
             onClick={() => {
               setCategory('free');
               setFormError(null);
             }}
-            className={`cursor-pointer p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] min-h-[250px] ${
+            className={`cursor-pointer p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] sm:min-h-[235px] ${
               category === 'free'
                 ? 'bg-[#252525] border-[#FFC533] shadow-[0_0_0_1px_#FFC533]'
                 : 'bg-[#222222] border-white/5 hover:border-white/15'
@@ -437,7 +566,7 @@ export function CreatorCommunityForm({
                   </span>
                 )}
               </div>
-              <ul className="space-y-2.5 text-[11px] text-gray-300 leading-snug pl-1">
+              <ul className="space-y-2 text-xs sm:text-[11px] text-gray-300 leading-snug pl-1">
                 <li className="flex gap-1.5">
                   <span className="text-gray-400 font-medium shrink-0">1.</span>
                   <span>Gain unlimited access to free LocalBuka communities.</span>
@@ -456,13 +585,15 @@ export function CreatorCommunityForm({
               <span className="text-xs font-bold text-[#4ade80]">₦0 / Free</span>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={(e) => {
                   e.stopPropagation();
                   handleFreeSubmit();
                 }}
-                className="inline-flex items-center justify-center bg-[#FFC533] hover:bg-[#e6b12d] text-black font-semibold text-xs px-4 py-1.5 rounded-full transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-semibold text-xs px-4 py-2 rounded-full transition-colors cursor-pointer"
               >
-                Select Free
+                {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                <span>{isSubmitting ? 'Creating...' : 'Select Free'}</span>
               </button>
             </div>
           </div>
@@ -474,7 +605,7 @@ export function CreatorCommunityForm({
                 setCategory('paid');
               }
             }}
-            className={`p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] min-h-[250px] ${
+            className={`p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] sm:min-h-[235px] ${
               !PAID_COMMUNITIES_ENABLED
                 ? 'bg-[#1e1e1e] border-white/10 opacity-85 cursor-not-allowed'
                 : category === 'paid'
@@ -1003,25 +1134,42 @@ export function CreatorCommunityForm({
         />
         <button
           type="button"
+          disabled={isProcessingImage || isSubmitting}
           onClick={() => fileInputRef.current?.click()}
-          className="w-full py-3 px-4 bg-[#222222] hover:bg-[#2a2a2a] border border-white/10 rounded-xl text-sm text-gray-300 flex items-center justify-between transition-colors group cursor-pointer"
+          className="w-full py-3 px-4 bg-[#222222] hover:bg-[#2a2a2a] disabled:opacity-60 border border-white/10 rounded-xl text-sm text-gray-300 flex items-center justify-between transition-colors group cursor-pointer"
         >
-          <span>Choose your photo from gallery</span>
-          <ImageIcon className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
+          <span>
+            {isProcessingImage
+              ? 'Optimizing cover photo...'
+              : customAvatar
+              ? 'Change custom cover photo'
+              : 'Choose your photo from gallery'}
+          </span>
+          {isProcessingImage ? (
+            <Loader2 className="w-5 h-5 text-[#FFC533] animate-spin" />
+          ) : (
+            <ImageIcon className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
+          )}
         </button>
       </div>
 
       {/* ── Primary Submit CTA ───────────────────────── */}
       <button
         type="button"
+        disabled={isSubmitting || isProcessingImage}
         onClick={() =>
           category === 'free' ? handleFreeSubmit() : handlePaidSubmit()
         }
-        className="w-full py-3.5 px-6 rounded-xl bg-[#FFC533] hover:bg-[#e6b12d] text-black font-bold text-sm transition-all shadow-lg active:scale-[0.99] cursor-pointer"
+        className="w-full py-3.5 px-6 rounded-xl bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-bold text-sm transition-all shadow-lg active:scale-[0.99] cursor-pointer inline-flex items-center justify-center gap-2 min-h-[48px]"
       >
-        {category === 'free'
-          ? 'Create Free Community →'
-          : `Save Payout Account & Continue to Payment (₦${Math.max(MIN_PAID_PRICE, pricePerMonth || MIN_PAID_PRICE).toLocaleString('en-NG')}${cycleSuffix}) →`}
+        {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+        <span>
+          {isSubmitting
+            ? 'Creating Community...'
+            : category === 'free'
+            ? 'Create Free Community →'
+            : `Save Payout Account & Continue to Payment (₦${Math.max(MIN_PAID_PRICE, pricePerMonth || MIN_PAID_PRICE).toLocaleString('en-NG')}${cycleSuffix}) →`}
+        </span>
       </button>
     </div>
   );

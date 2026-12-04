@@ -313,7 +313,7 @@ function CommentsPanel({
       />
 
       {/* Panel */}
-      <div className='fixed right-0 top-0 h-full w-[320px] sm:w-[360px] bg-[#1a1a1a] border-l border-white/10 z-50 flex flex-col shadow-2xl animate-slide-in-right'>
+      <div className='fixed right-0 top-0 h-full w-full max-w-[360px] bg-[#1a1a1a] border-l border-white/10 z-50 flex flex-col shadow-2xl animate-slide-in-right'>
         {/* Header */}
         <div className='flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0'>
           <span className='text-white font-semibold text-base'>Comment</span>
@@ -988,7 +988,7 @@ export function CommunityPostFeed({
 
   return (
     <>
-      <div className='w-full max-w-[540px] mx-auto relative flex flex-col min-h-[calc(100vh-140px)]'>
+      <div className='w-full max-w-[540px] mx-auto relative flex flex-col min-h-[calc(100dvh-140px)] pb-20 md:pb-8'>
         {/* Community Header with Circular Back Button */}
         <div className='flex items-center gap-4 mb-6 px-1'>
           <BackCircleButton onClick={handleBack} size={26} color='#FFFFFF' className='text-white' />

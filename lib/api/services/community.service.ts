@@ -334,6 +334,15 @@ export const communityService = {
       category: data.category,
       pricePerMonth: effectivePrice,
       pricePerYear: isFree ? 0 : data.pricePerYear || effectivePrice * 10,
+      ...(data.costBracket ? { costBracket: data.costBracket } : {}),
+      ...(data.primaryPaymentMethod ? { primaryPaymentMethod: data.primaryPaymentMethod } : {}),
+      ...(data.payoutAccount?.bankName ? { payoutBankName: data.payoutAccount.bankName } : {}),
+      ...(data.payoutAccount?.accountNumber
+        ? { payoutAccountNumber: data.payoutAccount.accountNumber }
+        : {}),
+      ...(data.payoutAccount?.accountName
+        ? { payoutAccountName: data.payoutAccount.accountName }
+        : {}),
       coverImage: data.coverImage || data.avatar,
       avatar: data.avatar,
       accent: data.accent || (isFree ? 'green' : 'yellow'),

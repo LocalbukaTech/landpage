@@ -129,7 +129,7 @@ export function CommunityDetailView({
   };
 
   return (
-    <div className="w-full max-w-[1117px] mx-auto text-white space-y-6 pb-12">
+    <div className="w-full max-w-[1117px] mx-auto text-white space-y-6 pb-24 md:pb-12 overflow-x-clip">
       {/* ── 1. Hero Cover Image Container ── */}
       <div className="relative w-full h-48 sm:h-64 md:h-80 lg:h-[420px] rounded-2xl md:rounded-3xl overflow-hidden bg-zinc-900 border-b-[3px] border-white/10 shadow-2xl">
         <Image

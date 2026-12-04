@@ -537,7 +537,7 @@ function CommunityPageContent() {
       {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
       <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-2.5 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
         {/* ── Responsive Top Header with View Mode Switcher (Mobile + Desktop) ── */}
-        <div className="mb-4 md:mb-7 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-white/8 pb-4 md:pb-5">
+        <div className="sticky top-0 z-20 -mx-3 px-3 pt-2 pb-3 mb-3 md:static md:mx-0 md:px-0 md:pt-0 md:pb-5 md:mb-7 bg-[#1a1a1a]/95 backdrop-blur-md md:bg-transparent flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-white/8">
           <div className="hidden md:block space-y-0.5 min-w-0">
             <h1 className="text-3xl font-extrabold tracking-tight text-white">
               Community

@@ -1177,17 +1177,17 @@ export function ContentManagementTab({
         )}
 
         {/* Caption Container */}
-        <div className="rounded-[24px] bg-[#1a1a1a] border border-white/5 p-4 md:p-5 shadow-lg space-y-4">
+        <div className="rounded-[20px] sm:rounded-[24px] bg-[#141416] border border-white/8 p-4 md:p-5 shadow-lg space-y-3 sm:space-y-4">
           <textarea
             rows={3}
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="Create caption"
-            className="w-full bg-transparent text-sm md:text-[15px] text-white placeholder-white/30 focus:outline-none resize-none leading-relaxed"
+            className="w-full bg-transparent text-base sm:text-[15px] text-white placeholder-white/30 focus:outline-none resize-none leading-relaxed"
           />
 
           {/* Tags / Location / Hashtags row inside caption card */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3 pt-1">
             {/* Active Selected Chips (Tags & Hashtags) */}
             {(tags.length > 0 || hashtags.length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1226,23 +1226,23 @@ export function ContentManagementTab({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 text-xs md:text-sm text-white/90 relative">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-4 text-[11px] sm:text-sm text-white/90 relative">
               {/* 1. Location Search Dropdown (works just like Buka Page) */}
-              <div ref={locationBoxRef} className="relative">
+              <div ref={locationBoxRef} className="sm:relative">
                 <div
                   onClick={() => {
                     setIsEditingLocation(true);
                     setShowTagInput(false);
                     setShowHashtagInput(false);
                   }}
-                  className="flex items-center gap-1.5 cursor-pointer hover:text-[#f5c94d] transition-colors"
+                  className="flex items-center gap-1 cursor-pointer hover:text-[#f5c94d] transition-colors"
                 >
-                  <MapPin className="h-4 w-4 text-[#f5c94d]" />
-                  <span>{location || "Add Location"}</span>
+                  <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#f5c94d] shrink-0" />
+                  <span className="truncate max-w-[120px] sm:max-w-none">{location || "Add Location"}</span>
                 </div>
 
                 {isEditingLocation && (
-                  <div className="absolute left-0 top-7 z-40 w-72 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute left-0 right-0 sm:right-auto top-7 z-40 w-full sm:w-72 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
                         <MapPin className="h-3.5 w-3.5 text-[#f5c94d]" />
@@ -1321,23 +1321,23 @@ export function ContentManagementTab({
               </div>
 
               {/* 2. Real @Tagging Dropdown (Real People, Real Fellow Communities & Bukas) */}
-              <div ref={tagBoxRef} className="relative">
+              <div ref={tagBoxRef} className="sm:relative">
                 <div
                   onClick={() => {
                     setShowTagInput(true);
                     setIsEditingLocation(false);
                     setShowHashtagInput(false);
                   }}
-                  className="flex items-center gap-1.5 cursor-pointer hover:text-[#f5c94d] transition-colors"
+                  className="flex items-center gap-1 cursor-pointer hover:text-[#f5c94d] transition-colors"
                 >
-                  <Tag className="h-4 w-4 text-[#f5c94d]" />
-                  <span>
+                  <Tag className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#f5c94d] shrink-0" />
+                  <span className="truncate max-w-[110px] sm:max-w-none">
                     {tags.length > 0 ? tags.join(", ") : "Add @Tag"}
                   </span>
                 </div>
 
                 {showTagInput && (
-                  <div className="absolute left-0 top-7 z-40 w-80 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute left-0 right-0 sm:right-auto top-7 z-40 w-full sm:w-80 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
                         <Tag className="h-3.5 w-3.5 text-[#f5c94d]" />
@@ -1439,23 +1439,23 @@ export function ContentManagementTab({
               </div>
 
               {/* 3. Real #Hashtags (Shows actual hashtag names like #foodie, remembers used hashtags, zero preset placeholders) */}
-              <div ref={hashtagBoxRef} className="relative">
+              <div ref={hashtagBoxRef} className="sm:relative">
                 <div
                   onClick={() => {
                     setShowHashtagInput(true);
                     setIsEditingLocation(false);
                     setShowTagInput(false);
                   }}
-                  className="flex items-center gap-1.5 cursor-pointer hover:text-[#f5c94d] transition-colors"
+                  className="flex items-center gap-1 cursor-pointer hover:text-[#f5c94d] transition-colors"
                 >
-                  <Hash className="h-4 w-4 text-[#f5c94d]" />
-                  <span>
+                  <Hash className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#f5c94d] shrink-0" />
+                  <span className="truncate max-w-[110px] sm:max-w-none">
                     {hashtags.length > 0 ? hashtags.join(" ") : "Hashtags"}
                   </span>
                 </div>
 
                 {showHashtagInput && (
-                  <div className="absolute left-0 sm:left-auto sm:right-0 top-7 z-40 w-72 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute left-0 right-0 sm:left-auto sm:right-0 top-7 z-40 w-full sm:w-72 rounded-2xl border border-[#f5c94d]/40 bg-[#18181b] p-3 shadow-2xl space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-white flex items-center gap-1.5">
                         <Hash className="h-3.5 w-3.5 text-[#f5c94d]" />
@@ -1548,47 +1548,49 @@ export function ContentManagementTab({
           </div>
         </div>
 
-        {/* Action Buttons Row (Draft, Post, Discard, Saved Drafts) */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={handleDraft}
-            className="flex-1 sm:flex-none rounded-full bg-[#f5c94d] px-8 py-2.5 text-sm font-semibold text-black hover:bg-[#eab308] active:scale-95 transition-all text-center shadow-md cursor-pointer"
-          >
-            Draft
-          </button>
-          <button
-            type="button"
-            onClick={handlePost}
-            className="flex-1 sm:flex-none rounded-full bg-[#f5c94d] px-10 py-2.5 text-sm font-semibold text-black hover:bg-[#eab308] active:scale-95 transition-all text-center shadow-md cursor-pointer"
-          >
-            Post
-          </button>
-          <button
-            type="button"
-            onClick={handleDiscard}
-            className="flex-1 sm:flex-none rounded-full bg-white px-8 py-2.5 text-sm font-semibold text-black hover:bg-neutral-200 active:scale-95 transition-all text-center shadow-md cursor-pointer"
-          >
-            Discard
-          </button>
-
-          {drafts.length > 0 && (
+        {/* Action Buttons Row (Single 3-pill row on mobile matching Figma: Draft, Post, Discard) */}
+        <div className="space-y-2.5 pt-1">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => setShowDraftsModal(true)}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/15 active:scale-95 transition-all text-center cursor-pointer"
+              onClick={handleDraft}
+              className="rounded-full bg-[#FFC533] px-3 sm:px-8 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-[#eab308] active:scale-95 transition-all text-center shadow-md cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-[#f5c94d]" />
-              <span>Saved Drafts ({drafts.length})</span>
+              Draft
             </button>
-          )}
+            <button
+              type="button"
+              onClick={handlePost}
+              className="rounded-full bg-[#FFC533] px-3 sm:px-10 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-[#eab308] active:scale-95 transition-all text-center shadow-md cursor-pointer"
+            >
+              Post
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscard}
+              className="rounded-full bg-white px-3 sm:px-8 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-black hover:bg-neutral-200 active:scale-95 transition-all text-center shadow-md cursor-pointer"
+            >
+              Discard
+            </button>
+
+            {drafts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDraftsModal(true)}
+                className="col-span-3 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/15 active:scale-95 transition-all text-center cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-[#f5c94d]" />
+                <span>Saved Drafts ({drafts.length})</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Posted Content Section */}
-      <div ref={postedSectionRef} id="posted-content-section" className="space-y-6 pt-4">
+      <div ref={postedSectionRef} id="posted-content-section" className="space-y-5 sm:space-y-6 pt-3 sm:pt-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-white">
             Posted Content
           </h2>
           <span className="text-xs font-medium text-white/50">
@@ -1598,7 +1600,7 @@ export function ContentManagementTab({
 
         {/* Community Branding Header for Feed */}
         <div className="flex items-center gap-3 pb-1">
-          <div className="relative h-9 w-9 rounded-full overflow-hidden bg-zinc-800">
+          <div className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-lg overflow-hidden bg-zinc-800 shrink-0">
             <Image
               src={communityAvatar || "/images/community/cover-1.jpg"}
               alt={communityName}

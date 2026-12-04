@@ -21,11 +21,10 @@ import {
 } from 'lucide-react';
 
 const PRESET_AVATARS = [
-  '/images/community/cover-1.jpg',
-  '/images/community/chef-amaka-hero.jpg',
-  '/images/community/carousel-1.jpg',
-  '/images/community/avatar-4.png',
-  '/images/community/avatar-1.png',
+  { src: '/images/community/avatar-1.png', bg: 'bg-[#f7c9d4]' },
+  { src: '/images/community/avatar-2.png', bg: 'bg-[#d8c7f7]' },
+  { src: '/images/community/avatar-3.png', bg: 'bg-[#cde8f6]' },
+  { src: '/images/community/avatar-4.png', bg: 'bg-[#f7c9d4]' },
 ];
 
 export const COST_BRACKETS = [
@@ -185,7 +184,7 @@ export function CreatorCommunityForm({
     PAID_COMMUNITIES_ENABLED ? initialData?.category || 'paid' : 'free'
   );
   const [selectedAvatar, setSelectedAvatar] = useState(
-    initialData?.avatar || PRESET_AVATARS[0]
+    initialData?.avatar || PRESET_AVATARS[0].src
   );
   const [customAvatar, setCustomAvatar] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
@@ -440,20 +439,22 @@ export function CreatorCommunityForm({
   };
 
   return (
-    <div className="h-full flex flex-col justify-start px-4 sm:px-8 lg:px-10 py-5 sm:py-7 lg:py-8 text-white bg-[#1a1a1a]">
-      {/* ── Header ─────────────────────────────── */}
-      <div className="mb-4 sm:mb-5 text-left">
-        <h2 className="text-xl sm:text-[26px] font-bold leading-tight text-white mb-1.5">
-          Create Your LocalBuka Community
+    <div className="h-full flex flex-col justify-start px-3 sm:px-8 lg:px-10 py-5 sm:py-7 lg:py-8 text-white bg-[#1a1a1a]">
+      {/* ── Centered Header (Matches Mobile & Desktop Figma) ── */}
+      <div className="mb-5 text-center">
+        <h2 className="text-[22px] sm:text-[26px] font-bold leading-snug text-white mb-1">
+          Welcome to Localbuka
+          <br />
+          Creator Community!
         </h2>
-        <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
-          Enter your community details, pick a cover photo, and launch your free food community in seconds.
+        <p className="text-xs sm:text-sm text-zinc-400">
+          Please enter your details
         </p>
       </div>
 
       {/* ── Unauthenticated Sign-in Prompt Banner ── */}
       {!isAuthenticated && (
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#FFC533]/10 border border-[#FFC533]/30 px-4 py-3">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl bg-[#FFC533]/10 border border-[#FFC533]/30 px-4 py-3">
           <div className="flex items-start gap-2.5 text-xs text-zinc-200">
             <LogIn className="w-4 h-4 text-[#FFC533] shrink-0 mt-0.5" />
             <span>Sign in with your LocalBuka account to publish and manage your community.</span>
@@ -472,7 +473,7 @@ export function CreatorCommunityForm({
 
       {/* ── Already Owns Active Community Banner ── */}
       {isAuthenticated && existingCommunity && (
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#22c55e]/10 border border-[#22c55e]/30 px-4 py-3">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl bg-[#22c55e]/10 border border-[#22c55e]/30 px-4 py-3">
           <div className="flex items-start gap-2.5 text-xs text-zinc-200">
             <LayoutDashboard className="w-4 h-4 text-[#4ade80] shrink-0 mt-0.5" />
             <span>
@@ -499,90 +500,68 @@ export function CreatorCommunityForm({
       )}
 
       {/* ── Step 1: Community Identity (Name & Bio) ── */}
-      <div className="space-y-3.5 mb-5 sm:mb-6">
+      <div className="space-y-3 mb-7">
         <div>
-          <label htmlFor="community-name-input" className="block text-xs font-medium text-gray-300 mb-1.5">
-            Community Name <span className="text-[#FFC533]">*</span>
-          </label>
           <input
             id="community-name-input"
+            aria-label="Community Name"
             type="text"
-            placeholder="e.g. Lagos Suya Lovers"
+            placeholder="Name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
-            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all min-h-[46px]"
+            className="w-full px-4 py-3 bg-[#242424] border border-white/10 rounded-xl text-white placeholder-zinc-500 text-base sm:text-sm focus:outline-none focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/40 transition-all min-h-[46px]"
           />
         </div>
         <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="community-bio-input" className="block text-xs font-medium text-gray-300">
-              Community Bio &amp; Purpose
-            </label>
-            <span className="text-[11px] text-gray-500">
-              {bio.trim().length > 0 && bio.trim().length < 20
-                ? `${20 - bio.trim().length} more chars for instant approval`
-                : 'Optional'}
-            </span>
-          </div>
           <textarea
             id="community-bio-input"
-            placeholder="Describe what members receive in your community (recipes, food spots, reviews...)"
+            aria-label="Community Bio"
+            placeholder="Bio"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             rows={3}
-            className="w-full px-4 py-3 bg-[#252525] border border-white/10 rounded-xl text-white placeholder-gray-500 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-[#FFC533] transition-all resize-none min-h-[84px]"
+            className="w-full px-4 py-3 bg-[#242424] border border-white/10 rounded-xl text-white placeholder-zinc-500 text-base sm:text-sm focus:outline-none focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/40 transition-all resize-none min-h-[84px]"
           />
+          {bio.trim().length > 0 && bio.trim().length < 20 && (
+            <p className="mt-1 text-[11px] text-[#FFC533] text-right">
+              {20 - bio.trim().length} more chars for instant approval
+            </p>
+          )}
         </div>
       </div>
 
-      {/* ── Step 2: Select Category (Free vs Subscribed/Paid) ── */}
-      <div className="mb-5 sm:mb-6">
-        <p className="text-sm font-semibold text-white mb-3">
-          Select Community Model
+      {/* ── Step 2: Select Category (Matches Figma Stacked Centered Cards) ── */}
+      <div className="mb-8">
+        <p className="text-base font-bold text-white text-center mb-4">
+          Select Category
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-[340px] sm:max-w-none mx-auto">
           {/* Free Card */}
           <div
             onClick={() => {
               setCategory('free');
               setFormError(null);
             }}
-            className={`cursor-pointer p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] sm:min-h-[235px] ${
+            className={`cursor-pointer px-5 py-6 border transition-all duration-200 flex flex-col items-center justify-between text-center rounded-[18px] ${
               category === 'free'
-                ? 'bg-[#252525] border-[#FFC533] shadow-[0_0_0_1px_#FFC533]'
-                : 'bg-[#222222] border-white/5 hover:border-white/15'
+                ? 'bg-[#222222] border-[#FFC533]/60 shadow-[0_0_0_1px_rgba(255,197,51,0.35)]'
+                : 'bg-[#202020] border-white/8 hover:border-white/15'
             }`}
           >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex items-center justify-center text-[11px] font-bold bg-[#FFC533] text-black px-3 py-1 rounded-full">
-                  Free
-                </span>
-                {category === 'free' && (
-                  <span className="text-[10px] font-semibold text-[#FFC533]">
-                    Selected ✓
-                  </span>
-                )}
-              </div>
-              <ul className="space-y-2 text-xs sm:text-[11px] text-gray-300 leading-snug pl-1">
-                <li className="flex gap-1.5">
-                  <span className="text-gray-400 font-medium shrink-0">1.</span>
-                  <span>Gain unlimited access to free LocalBuka communities.</span>
-                </li>
-                <li className="flex gap-1.5">
-                  <span className="text-gray-400 font-medium shrink-0">2.</span>
-                  <span>View and participate using approved community engagement features.</span>
-                </li>
-                <li className="flex gap-1.5">
-                  <span className="text-gray-400 font-medium shrink-0">3.</span>
-                  <span>Open discovery with no subscription fee required.</span>
-                </li>
-              </ul>
+            <div className="flex flex-col items-center w-full">
+              <span className="inline-flex items-center justify-center text-xs font-bold bg-[#FFC533] text-black px-6 py-1.5 rounded-full mb-5">
+                Free
+              </span>
+              <ol className="space-y-3 text-xs text-zinc-300 leading-relaxed max-w-[240px] mx-auto">
+                <li>1. Gain unlimited access to free localbuka communities</li>
+                <li>2. View and participate using approved community engagement features.</li>
+                <li>3. Return to community activity and receive relevant notifications where supported.</li>
+              </ol>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-white/5">
-              <span className="text-xs font-bold text-[#4ade80]">₦0 / Free</span>
+
+            <div className="pt-6 w-full flex justify-center">
               <button
                 type="button"
                 disabled={isSubmitting}
@@ -590,80 +569,69 @@ export function CreatorCommunityForm({
                   e.stopPropagation();
                   handleFreeSubmit();
                 }}
-                className="inline-flex items-center justify-center gap-1.5 bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-semibold text-xs px-4 py-2 rounded-full transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-bold text-xs px-9 py-2.5 rounded-full transition-all active:scale-95 cursor-pointer min-w-[120px]"
               >
                 {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                <span>{isSubmitting ? 'Creating...' : 'Select Free'}</span>
+                <span>{isSubmitting ? 'Creating...' : 'Select'}</span>
               </button>
             </div>
           </div>
 
-          {/* Paid / Subscribed Card (Temporarily Suspended — Coming Soon) */}
+          {/* Paid Card */}
           <div
             onClick={() => {
               if (PAID_COMMUNITIES_ENABLED) {
                 setCategory('paid');
+                setFormError(null);
               }
             }}
-            className={`p-4 border transition-all duration-200 flex flex-col justify-between gap-3 rounded-[15px] sm:min-h-[235px] ${
+            className={`px-5 py-6 border transition-all duration-200 flex flex-col items-center justify-between text-center rounded-[18px] ${
               !PAID_COMMUNITIES_ENABLED
-                ? 'bg-[#1e1e1e] border-white/10 opacity-85 cursor-not-allowed'
+                ? 'bg-[#202020] border-white/8'
                 : category === 'paid'
-                ? 'bg-[#252525] border-[#FFC533] shadow-[0_0_0_1px_#FFC533] cursor-pointer'
-                : 'bg-[#222222] border-white/5 hover:border-white/15 cursor-pointer'
+                ? 'bg-[#222222] border-[#FFC533]/60 shadow-[0_0_0_1px_rgba(255,197,51,0.35)] cursor-pointer'
+                : 'bg-[#202020] border-white/8 hover:border-white/15 cursor-pointer'
             }`}
           >
-            <div>
-              <div className="flex items-center justify-between mb-2.5 gap-2">
-                <span className="inline-flex items-center justify-center text-[11px] font-bold bg-[#86efac]/20 text-[#86efac] border border-[#86efac]/30 px-3 py-1 rounded-full">
-                  Paid (Subscribed)
-                </span>
-                {!PAID_COMMUNITIES_ENABLED ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FFC533]/20 border border-[#FFC533]/40 px-2.5 py-0.5 text-[10px] font-bold text-[#FFC533]">
-                    <Clock className="w-3 h-3" />
-                    <span>Coming Soon</span>
-                  </span>
-                ) : (
-                  category === 'paid' && (
-                    <span className="text-[10px] font-semibold text-[#FFC533]">
-                      Selected ✓
-                    </span>
-                  )
-                )}
-              </div>
-              <ul className="space-y-2 text-[10.5px] text-gray-400 leading-snug pl-1">
-                <li className="flex gap-1.5">
-                  <span className="text-gray-500 font-medium shrink-0">1.</span>
-                  <span>Base plan starts at ₦2,000/mo and scales upward by bracket.</span>
-                </li>
-                <li className="flex gap-1.5">
-                  <span className="text-gray-500 font-medium shrink-0">2.</span>
-                  <span>Creator earns 92% of revenue (8% LocalBuka commission).</span>
-                </li>
-                <li className="flex gap-1.5">
-                  <span className="text-gray-500 font-medium shrink-0">3.</span>
-                  <span>Paystack &amp; Korapay gateway integration launching soon.</span>
-                </li>
-              </ul>
-            </div>
-            <div className="flex items-center justify-between pt-2 border-t border-white/5">
-              <span className="inline-flex items-center justify-center bg-white/5 text-gray-400 border border-white/10 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
-                ₦2,000+/mo
+            <div className="flex flex-col items-center w-full">
+              <span className="inline-flex items-center justify-center text-xs font-bold bg-[#7ccf8e] text-[#0b2312] px-6 py-1.5 rounded-full mb-5">
+                Paid
               </span>
-              {PAID_COMMUNITIES_ENABLED ? (
+              <ol className="space-y-2.5 text-xs text-zinc-300 leading-relaxed max-w-[240px] mx-auto">
+                <li>1. Accesses the community creation experience.</li>
+                <li>2. Configure community identity and description.</li>
+                <li>3. Select the applicable membership model, sets price where paid, and define member value.</li>
+                <li>4. Review the community before publishing.</li>
+                <li>5. Manage community information, content and relevant membership information.</li>
+              </ol>
+            </div>
+
+            <div className="pt-6 w-full flex flex-col items-center gap-2">
+              <div className="flex items-center justify-center gap-2.5 flex-wrap">
+                <span className="inline-flex items-center justify-center bg-[#f6e08b] text-black px-4 py-2 rounded-full text-xs font-semibold">
+                  ₦2,500/mo
+                </span>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handlePaidSubmit();
+                    if (PAID_COMMUNITIES_ENABLED) {
+                      handlePaidSubmit();
+                    } else {
+                      setFormError(
+                        'Paid creator communities are launching soon. Tap "Select" on Free to create and launch your community right now!'
+                      );
+                    }
                   }}
-                  className="inline-flex items-center justify-center bg-[#FFC533] hover:bg-[#e6b12d] text-black font-semibold text-xs px-4 py-1.5 rounded-full transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center bg-[#FFC533] hover:bg-[#e6b12d] text-black font-bold text-xs px-7 py-2 rounded-full transition-all active:scale-95 cursor-pointer"
                 >
-                  Setup &amp; Pay
+                  Pay
                 </button>
-              ) : (
-                <span className="inline-flex items-center justify-center bg-white/10 text-white/60 font-semibold text-[11px] px-3.5 py-1.5 rounded-full select-none">
-                  Paid · Coming Soon
+              </div>
+              {!PAID_COMMUNITIES_ENABLED && (
+                <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
+                  <Clock className="w-3 h-3 text-[#FFC533]" />
+                  <span>Paid tier launching soon</span>
                 </span>
               )}
             </div>
@@ -1083,32 +1051,33 @@ export function CreatorCommunityForm({
         </div>
       )}
 
-      {/* ── Step 4: Choose Cover / Avatar ───────────────────────── */}
-      <div className="mb-6">
-        <p className="text-sm font-semibold text-white mb-3">
-          Choose Community Cover / Avatar
+      {/* ── Step 4: Choose your Avatar (Matches Figma Centered Avatar Row + Gallery Card) ── */}
+      <div className="mb-6 flex flex-col items-center">
+        <p className="text-sm font-bold text-white text-center mb-4">
+          Choose your Avatar
         </p>
 
-        <div className="flex items-center gap-3 mb-4 flex-wrap">
+        <div className="flex items-center justify-center gap-3.5 mb-5 flex-wrap">
           {PRESET_AVATARS.map((avatar, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => {
-                setSelectedAvatar(avatar);
+                setSelectedAvatar(avatar.src);
                 setCustomAvatar(null);
               }}
-              className={`relative w-12 h-12 rounded-full overflow-hidden transition-all duration-200 cursor-pointer ${
-                selectedAvatar === avatar && !customAvatar
+              className={`relative w-12 h-12 rounded-full overflow-hidden transition-all duration-200 cursor-pointer ${avatar.bg} ${
+                selectedAvatar === avatar.src && !customAvatar
                   ? 'ring-2 ring-[#FFC533] ring-offset-2 ring-offset-[#1a1a1a] scale-105'
-                  : 'opacity-70 hover:opacity-100 ring-1 ring-white/10 hover:scale-105'
+                  : 'opacity-85 hover:opacity-100 ring-1 ring-white/15 hover:scale-105'
               }`}
             >
               <Image
-                src={avatar}
-                alt={`Cover ${idx + 1}`}
+                src={avatar.src}
+                alt={`Avatar ${idx + 1}`}
                 fill
                 className="object-cover"
+                sizes="48px"
               />
             </button>
           ))}
@@ -1136,20 +1105,26 @@ export function CreatorCommunityForm({
           type="button"
           disabled={isProcessingImage || isSubmitting}
           onClick={() => fileInputRef.current?.click()}
-          className="w-full py-3 px-4 bg-[#222222] hover:bg-[#2a2a2a] disabled:opacity-60 border border-white/10 rounded-xl text-sm text-gray-300 flex items-center justify-between transition-colors group cursor-pointer"
+          className="w-full max-w-[300px] sm:max-w-none py-7 px-5 bg-[#1e1e1e] hover:bg-[#252525] disabled:opacity-60 border border-white/15 rounded-2xl text-sm text-zinc-200 flex flex-col items-center justify-center gap-2.5 transition-colors group cursor-pointer"
         >
-          <span>
-            {isProcessingImage
-              ? 'Optimizing cover photo...'
-              : customAvatar
-              ? 'Change custom cover photo'
-              : 'Choose your photo from gallery'}
-          </span>
           {isProcessingImage ? (
-            <Loader2 className="w-5 h-5 text-[#FFC533] animate-spin" />
+            <Loader2 className="w-7 h-7 text-[#FFC533] animate-spin" />
           ) : (
-            <ImageIcon className="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" />
+            <ImageIcon className="w-7 h-7 text-white/90 group-hover:text-white transition-colors stroke-[1.75]" />
           )}
+          <span className="text-xs sm:text-sm font-medium text-center leading-snug">
+            {isProcessingImage ? (
+              'Optimizing cover photo...'
+            ) : customAvatar ? (
+              'Change your photo from gallery'
+            ) : (
+              <>
+                Choose your photo
+                <br />
+                from gallery
+              </>
+            )}
+          </span>
         </button>
       </div>
 
@@ -1160,7 +1135,7 @@ export function CreatorCommunityForm({
         onClick={() =>
           category === 'free' ? handleFreeSubmit() : handlePaidSubmit()
         }
-        className="w-full py-3.5 px-6 rounded-xl bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-bold text-sm transition-all shadow-lg active:scale-[0.99] cursor-pointer inline-flex items-center justify-center gap-2 min-h-[48px]"
+        className="w-full max-w-[300px] sm:max-w-none mx-auto py-3.5 px-6 rounded-full bg-[#FFC533] hover:bg-[#e6b12d] disabled:opacity-60 text-black font-bold text-sm transition-all shadow-lg active:scale-[0.99] cursor-pointer inline-flex items-center justify-center gap-2 min-h-[48px]"
       >
         {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
         <span>

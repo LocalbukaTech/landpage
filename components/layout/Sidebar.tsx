@@ -44,6 +44,7 @@ export function Sidebar() {
   const { user, isAuthenticated } = useAuth();
 
   const isFeedPage = pathname === '/' || pathname === '/feeds';
+  const isCommunityPage = pathname?.startsWith('/community') ?? false;
   const typeParam = searchParams.get('type');
   const feedType: FeedType = typeParam === 'following' ? 'following' : 'foryou';
 
@@ -386,6 +387,32 @@ export function Sidebar() {
               {feedType === 'foryou' && (
                 <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-white rounded-full shadow-xs' />
               )}
+            </button>
+          </div>
+        ) : isCommunityPage ? (
+          <div className='flex items-center gap-4 select-none'>
+            <button
+              type='button'
+              onClick={() => router.push('/community')}
+              className='text-[15px] font-semibold text-white relative py-1 bg-transparent border-none outline-none cursor-pointer'>
+              Community
+              <div className='absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full' />
+            </button>
+            <button
+              type='button'
+              onClick={() => setFeedType('foryou')}
+              className='text-[15px] font-medium text-white/55 hover:text-white transition-colors py-1 bg-transparent border-none outline-none cursor-pointer'>
+              {t('nav.forYou', 'For You')}
+            </button>
+            <button
+              type='button'
+              onClick={() => {
+                requireAuth(() => {
+                  setFeedType('following');
+                });
+              }}
+              className='text-[15px] font-medium text-white/55 hover:text-white transition-colors py-1 bg-transparent border-none outline-none cursor-pointer'>
+              {t('nav.following', 'Following')}
             </button>
           </div>
         ) : (

@@ -5,26 +5,90 @@ import Image from 'next/image';
 
 const slides = [
   {
+    image: '/images/community/food-table.jpg',
+    title: 'A focused space where people can connect and share food experiences.',
+  },
+  {
     image: '/images/community/carousel-1.jpg',
     title: 'Discover a clear way to discover and join communities that match your food interests.',
   },
   {
-    image: '/images/community/food-table.jpg',
-    title: 'Participate around shared food interests.',
-  },
-  {
     image: '/images/community/carousel-2.jpg',
-    title: 'A focused space where people can connect and share food experiences.',
+    title: 'Participate around shared food interests.',
   },
 ];
 
-export function CreatorCommunityCarousel() {
+interface CreatorCommunityCarouselProps {
+  variant?: 'desktop' | 'mobile';
+}
+
+export function CreatorCommunityCarousel({
+  variant = 'desktop',
+}: CreatorCommunityCarouselProps = {}) {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
     const t = setInterval(() => setCurrent((p) => (p + 1) % slides.length), 4500);
     return () => clearInterval(t);
   }, []);
+
+  if (variant === 'mobile') {
+    return (
+      <div className='relative w-full h-[196px] rounded-2xl overflow-hidden select-none bg-[#121212] border border-white/8 shadow-lg'>
+        {slides.map((slide, i) => (
+          <div
+            key={i}
+            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+              i === current ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            <Image
+              src={slide.image}
+              alt='Community'
+              fill
+              className='object-cover object-center'
+              priority={i === 0}
+              sizes='100vw'
+            />
+            <div className='absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15' />
+          </div>
+        ))}
+
+        {/* Centered pot badge + tagline + dots */}
+        <div className='absolute inset-0 flex flex-col items-center justify-end pb-3.5 px-5 text-center z-10'>
+          <div className='w-10 h-10 rounded-xl overflow-hidden shadow-xl mb-2 flex items-center justify-center'>
+            <Image
+              src='/images/community/logo.png'
+              alt='LocalBuka'
+              width={40}
+              height={40}
+              className='w-full h-full object-contain'
+            />
+          </div>
+
+          <p className='text-white text-[11.5px] font-medium leading-snug max-w-[260px] drop-shadow-md mb-2.5'>
+            {slides[current].title}
+          </p>
+
+          <div className='flex items-center justify-center gap-1.5'>
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type='button'
+                onClick={() => setCurrent(i)}
+                aria-label={`Slide ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  i === current
+                    ? 'w-3.5 bg-white opacity-100'
+                    : 'w-1.5 bg-white/45 hover:bg-white/75'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='relative w-full h-full min-h-[420px] lg:min-h-full overflow-hidden select-none bg-[#121212]'>

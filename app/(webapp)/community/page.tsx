@@ -141,6 +141,7 @@ function CommunityPageContent() {
   );
   const [clientOrigin, setClientOrigin] = useState<string>("");
   const hasHydratedStorageRef = useRef(false);
+  const mobilePillBarRef = useRef<HTMLDivElement | null>(null);
 
   // Restore saved localStorage state strictly AFTER hydration to prevent React hydration error #418
   useEffect(() => {
@@ -252,6 +253,18 @@ function CommunityPageContent() {
 
   // Explore view state
   const [activeTab, setActiveTab] = useState<CommunityTab>("Recommended");
+
+  // Auto-scroll active mobile category pill into view when switching modes/tabs
+  useEffect(() => {
+    const activeEl = mobilePillBarRef.current?.querySelector<HTMLElement>(
+      '[data-active-pill="true"]'
+    );
+    activeEl?.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [viewMode, creatorStep, activeTab]);
   const [showModal, setShowModal] = useState(false);
   const [selectedCommunity, setSelectedCommunity] = useState<CommunityItem | null>(null);
   const [isCheckingOut, setIsCheckingOut] = useState(
@@ -511,22 +524,99 @@ function CommunityPageContent() {
   return (
     <MainLayout>
       {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
-      <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-3 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
-        {/* ── Top Header with Responsive View Mode Switcher ── */}
-        <div className="mb-4 sm:mb-7 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4 border-b border-white/8 pb-4 sm:pb-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
-                Community
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-400 leading-snug">
-                Discover food communities, connect with creators, and share authentic dishes
-              </p>
-            </div>
+      <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-2.5 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
+        {/* ── Mobile Top Category Pill Strip (Matches Figma directly under top bar) ── */}
+        <div
+          ref={mobilePillBarRef}
+          className="md:hidden mb-4 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3"
+        >
+          {tabs.map((tab) => {
+            const isTabActive = viewMode === "explore" && !isCheckingOut && activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                data-active-pill={isTabActive ? "true" : undefined}
+                onClick={() => {
+                  setViewMode("explore");
+                  setActiveTab(tab);
+                  setIsCheckingOut(false);
+                }}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+                  isTabActive
+                    ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                    : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+                )}
+              >
+                {tab}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            data-active-pill={
+              viewMode === "creator" && creatorStep !== "dashboard" ? "true" : undefined
+            }
+            onClick={() => {
+              setViewMode("creator");
+              setCreatorStep("form");
+            }}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+              viewMode === "creator" && creatorStep !== "dashboard"
+                ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+            )}
+          >
+            Creator community
+          </button>
+          <button
+            type="button"
+            data-active-pill={
+              viewMode === "creator" && creatorStep === "dashboard" ? "true" : undefined
+            }
+            onClick={() => {
+              setViewMode("creator");
+              setCreatorStep("dashboard");
+            }}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+              viewMode === "creator" && creatorStep === "dashboard"
+                ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+            )}
+          >
+            Dashboard
+          </button>
+          <button
+            type="button"
+            data-active-pill={viewMode === "memberships" ? "true" : undefined}
+            onClick={() => setViewMode("memberships")}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+              viewMode === "memberships"
+                ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+            )}
+          >
+            My memberships
+          </button>
+        </div>
+
+        {/* ── Desktop Top Header with View Mode Switcher ── */}
+        <div className="hidden md:flex mb-7 flex-row items-center justify-between gap-4 border-b border-white/8 pb-5">
+          <div className="space-y-0.5 min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white">
+              Community
+            </h1>
+            <p className="text-sm text-zinc-400 leading-snug">
+              Discover food communities, connect with creators, and share authentic dishes
+            </p>
           </div>
 
-          <div className="w-full md:w-auto">
-            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-full bg-[#202020] p-1 border border-white/5 w-full sm:w-auto">
+          <div className="w-auto">
+            <div className="inline-flex items-center gap-1 rounded-full bg-[#202020] p-1 border border-white/5">
               <button
                 type="button"
                 onClick={() => {
@@ -534,7 +624,7 @@ function CommunityPageContent() {
                   setIsCheckingOut(false);
                 }}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                   viewMode === "explore"
                     ? "bg-[#f5c94d] text-black shadow-sm font-bold"
                     : "text-white/60 hover:text-white"
@@ -550,15 +640,14 @@ function CommunityPageContent() {
                   setCreatorStep("form");
                 }}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                   viewMode === "creator" && creatorStep !== "dashboard"
                     ? "bg-[#f5c94d] text-black shadow-sm font-bold"
                     : "text-white/60 hover:text-white"
                 )}
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">Create</span>
-                <span className="hidden sm:inline">Creator Community</span>
+                <span>Creator Community</span>
               </button>
               <button
                 type="button"
@@ -567,15 +656,14 @@ function CommunityPageContent() {
                   setCreatorStep("dashboard");
                 }}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  "flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
                   viewMode === "creator" && creatorStep === "dashboard"
                     ? "bg-[#f5c94d] text-black shadow-sm font-bold"
                     : "text-white/60 hover:text-white"
                 )}
               >
                 <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">Dashboard</span>
-                <span className="hidden sm:inline">Creator Dashboard</span>
+                <span>Creator Dashboard</span>
               </button>
             </div>
           </div>
@@ -589,9 +677,9 @@ function CommunityPageContent() {
         {/* ── View 1: Creator Community Creation, Payment, Review & Management Dashboard ── */}
         {viewMode === "creator" && (
           <div className="space-y-6">
-            {/* Read-Only Process Progress Bar only during pre-dashboard onboarding */}
+            {/* Read-Only Process Progress Bar only on desktop during pre-dashboard onboarding */}
             {effectiveCreatorStep !== "dashboard" && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#202020] border border-white/8 px-4 py-3">
+              <div className="hidden md:flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#202020] border border-white/8 px-4 py-3">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   <span className="text-white/40 font-medium mr-1">
                     Process:
@@ -646,9 +734,14 @@ function CommunityPageContent() {
 
             {/* Step 1: Create Community Form */}
             {effectiveCreatorStep === "form" && (
-              <div className="flex flex-col lg:flex-row w-full max-w-[1080px] mx-auto bg-[#1a1a1a] rounded-2xl sm:rounded-[25px] overflow-hidden shadow-2xl border border-white/8">
+              <div className="flex flex-col lg:flex-row w-full max-w-[1080px] mx-auto bg-transparent lg:bg-[#1a1a1a] lg:rounded-[25px] overflow-hidden lg:shadow-2xl lg:border lg:border-white/8">
+                {/* Mobile / Tablet Compact Hero Banner matching Figma */}
+                <div className="lg:hidden mb-1">
+                  <CreatorCommunityCarousel variant="mobile" />
+                </div>
+                {/* Desktop Full-Height Side Carousel */}
                 <div className="hidden lg:block lg:w-[420px] lg:flex-shrink-0 min-h-[420px]">
-                  <CreatorCommunityCarousel />
+                  <CreatorCommunityCarousel variant="desktop" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <CreatorCommunityForm
@@ -929,8 +1022,8 @@ function CommunityPageContent() {
         {/* ── View 2: Explore Member Feed & Checkout ── */}
         {viewMode === "explore" && (
           <div className="space-y-6">
-            {/* Filter Tabs Bar + "Create community" Yellow Button */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-white/8 pb-4">
+            {/* Desktop Filter Tabs Bar + "Create community" Yellow Button (Mobile uses top pill strip) */}
+            <div className="hidden md:flex flex-row items-center justify-between gap-3 border-b border-white/8 pb-4">
               {/* Category Pills (horizontally scrollable on mobile, clean non-clipping fit on desktop) */}
               <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3 sm:mx-0 sm:px-0 min-w-0 flex-1">
                 {tabs.map((tab) => (

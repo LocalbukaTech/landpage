@@ -149,45 +149,59 @@ export function SettingsTab({
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
 
   return (
-    <div className="w-full max-w-[640px] text-white space-y-7 pt-2">
+    <div className="w-full max-w-[640px] text-white space-y-6 sm:space-y-7 pt-1 sm:pt-2">
       {/* Settings Navigation Card */}
-      <div className="rounded-[24px] bg-[#1a1a1a] border border-white/5 overflow-hidden shadow-lg">
+      <div className="rounded-[20px] sm:rounded-[24px] bg-[#161618] border border-white/8 overflow-hidden shadow-lg">
         {/* Edit Community Name and bio */}
         <button
           type="button"
           onClick={() => setIsEditModalOpen(true)}
-          className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-white/[0.03] transition-colors group"
+          className="w-full flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 text-left hover:bg-white/[0.03] transition-colors group cursor-pointer"
         >
-          <span className="text-base md:text-[17px] font-medium text-white/95">
+          <span className="text-sm sm:text-base md:text-[17px] font-medium text-white/95">
             Edit Community Name and bio
           </span>
-          <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
         </button>
 
         {/* Divider */}
-        <div className="border-t border-white/10 mx-6" />
+        <div className="border-t border-white/10 mx-5 sm:mx-6" />
 
         {/* Pricing and benefits */}
         <button
           type="button"
           onClick={() => setIsPricingModalOpen(true)}
-          className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-white/[0.03] transition-colors group"
+          className="w-full flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 text-left hover:bg-white/[0.03] transition-colors group cursor-pointer"
         >
-          <span className="text-base md:text-[17px] font-medium text-white/95">
+          <span className="text-sm sm:text-base md:text-[17px] font-medium text-white/95">
             Pricing and benefits
           </span>
-          <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
         </button>
       </div>
 
-      {/* Cover Image Section */}
-      <div className="space-y-3.5">
-        <h3 className="text-sm md:text-[15px] font-medium text-white/90">
+      {/* Centered Gallery Upload Box (Matches Figma Settings Screen) */}
+      <button
+        type="button"
+        onClick={() => setIsGalleryModalOpen(true)}
+        className="w-full py-10 sm:py-9 px-6 rounded-[20px] bg-[#1a1a1a] border border-white/15 hover:border-white/30 transition-all flex flex-col items-center justify-center gap-4 text-center group shadow-sm cursor-pointer"
+      >
+        <ImageIcon className="h-14 w-14 text-white/90 group-hover:text-white transition-colors stroke-[1.5]" />
+        <span className="text-sm sm:text-[15px] font-medium text-white/85 group-hover:text-white leading-snug">
+          Choose your photo
+          <br />
+          from gallery
+        </span>
+      </button>
+
+      {/* Cover Image Section (Centered Heading + 4 Circular Food Thumbnails) */}
+      <div className="space-y-4 text-center sm:text-left">
+        <h3 className="text-sm md:text-[15px] font-medium text-white/90 text-center">
           Choose your community cover image
         </h3>
 
         {/* 4 Circle Image Thumbnails */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-center gap-3.5 sm:gap-4 flex-wrap">
           {PRESET_COVERS.map((preset) => {
             const isSelected = selectedCover === preset.url;
             return (
@@ -208,10 +222,10 @@ export function SettingsTab({
                     });
                   }
                 }}
-                className={`relative h-11 w-11 sm:h-12 sm:w-12 rounded-full overflow-hidden transition-all duration-200 cursor-pointer ${
+                className={`relative h-16 w-16 sm:h-14 sm:w-14 rounded-full overflow-hidden transition-all duration-200 cursor-pointer ${
                   isSelected
                     ? "ring-2 ring-[#f5c94d] ring-offset-2 ring-offset-[#141414] scale-105"
-                    : "opacity-80 hover:opacity-100 hover:scale-105"
+                    : "opacity-85 hover:opacity-100 hover:scale-105"
                 }`}
               >
                 <Image
@@ -219,28 +233,16 @@ export function SettingsTab({
                   alt={preset.label}
                   fill
                   className="object-cover"
-                  sizes="48px"
+                  sizes="64px"
                 />
               </button>
             );
           })}
         </div>
-
-        {/* Choose photo from gallery button */}
-        <button
-          type="button"
-          onClick={() => setIsGalleryModalOpen(true)}
-          className="w-full flex items-center justify-between px-5 py-4 rounded-[18px] bg-[#1a1a1a] border border-white/5 hover:border-white/20 transition-all text-left group shadow-sm"
-        >
-          <span className="text-sm md:text-[15px] font-medium text-white/80 group-hover:text-white">
-            Choose your photo from gallery
-          </span>
-          <ImageIcon className="h-5 w-5 text-white/70 group-hover:text-white transition-colors" />
-        </button>
       </div>
 
       {/* Community Visibility Section */}
-      <div className="flex items-center justify-between pt-1">
+      <div className="flex items-center justify-between pt-2 px-1">
         <span className="text-sm md:text-[15px] font-medium text-white/90">
           Community visibility
         </span>

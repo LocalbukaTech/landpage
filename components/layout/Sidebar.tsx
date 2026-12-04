@@ -393,7 +393,7 @@ export function Sidebar() {
           <div className='flex items-center gap-4 select-none'>
             <button
               type='button'
-              onClick={() => router.push('/community')}
+              onClick={() => router.push('/community?view=explore')}
               className='text-[15px] font-semibold text-white relative py-1 bg-transparent border-none outline-none cursor-pointer'>
               Community
               <div className='absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full' />

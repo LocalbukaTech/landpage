@@ -121,6 +121,17 @@ function CommunityPageContent() {
     initialMode
   );
 
+  // Sync viewMode if URL ?view=... changes via top bar / external navigation
+  useEffect(() => {
+    if (
+      fromUrlView === "explore" ||
+      fromUrlView === "creator" ||
+      fromUrlView === "memberships"
+    ) {
+      setViewMode(fromUrlView);
+    }
+  }, [fromUrlView]);
+
   const stepParam = searchParams.get("step") || searchParams.get("status");
   const initialStep: CreatorStep =
     stepParam === "payment"
@@ -525,7 +536,13 @@ function CommunityPageContent() {
     <MainLayout>
       {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
       <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-2.5 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
-        {/* ── Mobile Top Category Pill Strip (Matches Figma directly under top bar) ── */}
+        {/* ── Mobile Top Category Pill Strip (Hidden when inside active Creator Dashboard so Dashboard tabs sit directly under top bar like Figma) ── */}
+        {!(
+          viewMode === "creator" &&
+          effectiveCreatorStep === "dashboard" &&
+          isAuthenticated &&
+          Boolean(latestCreatedCommunity)
+        ) && (
         <div
           ref={mobilePillBarRef}
           className="md:hidden mb-4 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3"
@@ -603,6 +620,7 @@ function CommunityPageContent() {
             My memberships
           </button>
         </div>
+        )}
 
         {/* ── Desktop Top Header with View Mode Switcher ── */}
         <div className="hidden md:flex mb-7 flex-row items-center justify-between gap-4 border-b border-white/8 pb-5">

@@ -313,8 +313,8 @@ export function CreatorDashboard({
 
   return (
     <div className="w-full text-white">
-      {/* Header */}
-      <div className="mb-6">
+      {/* Desktop Header (Hidden on mobile to match clean Figma Dashboard layout) */}
+      <div className="hidden md:block mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
@@ -371,9 +371,9 @@ export function CreatorDashboard({
         <div className="mt-3 border-b border-white/10" />
       </div>
 
-      {/* Tabs Row */}
-      <div className="mb-7 overflow-x-auto pb-1 scrollbar-none">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-max">
+      {/* Tabs Row (Matches Figma top scrollable dashboard pills on mobile) */}
+      <div className="mb-5 sm:mb-7 overflow-x-auto pb-1 scrollbar-none -mx-3 px-3 md:mx-0 md:px-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-max">
           {DASHBOARD_TABS.map((tab) => {
             const isActive = activeTab === tab;
             return (
@@ -382,10 +382,10 @@ export function CreatorDashboard({
                 type="button"
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  "rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer",
+                  "rounded-full px-4 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap",
                   isActive
-                    ? "bg-[#f5c94d] text-[#111111] font-semibold shadow-sm"
-                    : "bg-[#252525] text-white/70 hover:bg-[#2e2e2e] hover:text-white"
+                    ? "bg-[#FFC533] text-[#111111] font-bold shadow-sm"
+                    : "bg-[#252525] text-white/75 hover:bg-[#2e2e2e] hover:text-white"
                 )}
               >
                 {tab}

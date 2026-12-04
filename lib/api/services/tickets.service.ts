@@ -69,28 +69,62 @@ export interface ReplyTicketPayload {
   notify_user?: boolean;
 }
 
+/**
+ * Safely unwraps either `{ message, data: T }` or double-wrapped
+ * `{ message, data: { message, data: T } }` responses from NestJS TransformInterceptor.
+ */
+function unwrapEnvelope<T>(raw: any): ApiResponse<T> & {
+  emailDelivered?: boolean;
+  emailReason?: string;
+} {
+  const outer = raw ?? {};
+  const inner = outer?.data;
+  if (inner && typeof inner === 'object' && 'data' in inner && !('docs' in inner) && !('ticket_code' in inner)) {
+    return {
+      success: true,
+      message: inner.message ?? outer.message ?? '',
+      data: inner.data as T,
+      emailDelivered: inner.emailDelivered ?? outer.emailDelivered,
+      emailReason: inner.emailReason ?? outer.emailReason,
+    };
+  }
+  return {
+    success: true,
+    message: outer.message ?? '',
+    data: inner as T,
+    emailDelivered: outer.emailDelivered ?? inner?.emailDelivered,
+    emailReason: outer.emailReason ?? inner?.emailReason,
+  };
+}
+
 export const ticketsService = {
-  create: (data: CreateTicketPayload) =>
-    api.post<ApiResponse<SupportTicket>>('/tickets', data),
+  create: async (data: CreateTicketPayload) => {
+    const res = await api.post<any>('/tickets', data);
+    return unwrapEnvelope<SupportTicket>(res);
+  },
 
-  listAdmin: (params?: TicketsQueryParams) =>
-    api.get<ApiResponse<TicketsListData>>('/tickets', { params }),
+  listAdmin: async (params?: TicketsQueryParams) => {
+    const res = await api.get<any>('/tickets', { params });
+    return unwrapEnvelope<TicketsListData>(res);
+  },
 
-  getById: (id: string) =>
-    api.get<ApiResponse<SupportTicket>>(`/tickets/${id}`),
+  getById: async (id: string) => {
+    const res = await api.get<any>(`/tickets/${id}`);
+    return unwrapEnvelope<SupportTicket>(res);
+  },
 
-  updateStatus: (
+  updateStatus: async (
     id: string,
     data: { status?: TicketStatus; priority?: TicketPriority }
-  ) => api.patch<ApiResponse<SupportTicket>>(`/tickets/${id}/status`, data),
+  ) => {
+    const res = await api.patch<any>(`/tickets/${id}/status`, data);
+    return unwrapEnvelope<SupportTicket>(res);
+  },
 
-  reply: (id: string, data: ReplyTicketPayload) =>
-    api.post<
-      ApiResponse<SupportTicket> & {
-        emailDelivered?: boolean;
-        emailReason?: string;
-      }
-    >(`/tickets/${id}/reply`, data),
+  reply: async (id: string, data: ReplyTicketPayload) => {
+    const res = await api.post<any>(`/tickets/${id}/reply`, data);
+    return unwrapEnvelope<SupportTicket>(res);
+  },
 
   delete: (id: string) =>
     api.delete<{ message: string }>(`/tickets/${id}`),

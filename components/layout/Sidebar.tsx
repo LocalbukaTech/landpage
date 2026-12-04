@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Search, Menu, X, PlusCircle } from 'lucide-react';
+import { Search, Menu, X, PlusCircle, Compass, Plus, LayoutDashboard, Users } from 'lucide-react';
 import Image from 'next/image';
 import { SearchOverlay } from '@/components/layout/SearchOverlay';
 import { NotificationOverlay } from '@/components/layout/NotificationOverlay';
@@ -55,6 +55,18 @@ export function Sidebar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCommunityMenuOpen, setIsCommunityMenuOpen] = useState(false);
+
+  const navigateCommunity = (view: 'explore' | 'creator' | 'memberships', step?: string) => {
+    setIsCommunityMenuOpen(false);
+    const params = new URLSearchParams();
+    params.set('view', view);
+    if (step) params.set('step', step);
+    if (searchParams.get('preview') === 'true') {
+      params.set('preview', 'true');
+    }
+    router.push(`/community?${params.toString()}`);
+  };
 
   const userAvatar = isAuthenticated
     ? user?.avatar || '/images/profile.png'
@@ -432,14 +444,95 @@ export function Sidebar() {
           </div>
         )}
 
-        <button
-          onClick={() => {
-            setIsSearchOpen(true);
-            setIsNotificationOpen(false);
-          }}
-          className='w-8 flex justify-end text-white hover:opacity-80 active:opacity-75 transition-opacity cursor-pointer border-none bg-transparent outline-none'>
-          <Search size={22} />
-        </button>
+        <div className='flex items-center gap-2 shrink-0 relative'>
+          <button
+            type='button'
+            onClick={() => setIsCommunityMenuOpen((prev) => !prev)}
+            className='flex items-center justify-center w-8 h-8 rounded-full bg-[#262626] border border-white/10 text-[#FFC533] hover:bg-[#303030] transition-colors cursor-pointer'
+            aria-label='Community navigation'
+            title='Explore, Create Community, Creator Dashboard'
+          >
+            <LayoutDashboard size={16} />
+          </button>
+
+          <button
+            onClick={() => {
+              setIsCommunityMenuOpen(false);
+              setIsSearchOpen(true);
+              setIsNotificationOpen(false);
+            }}
+            className='w-8 flex justify-end text-white hover:opacity-80 active:opacity-75 transition-opacity cursor-pointer border-none bg-transparent outline-none'>
+            <Search size={22} />
+          </button>
+
+          {isCommunityMenuOpen && (
+            <>
+              <div
+                className='fixed inset-0 z-40'
+                onClick={() => setIsCommunityMenuOpen(false)}
+              />
+              <div className='absolute right-0 top-11 z-50 w-56 rounded-2xl bg-[#1f1f1f] border border-white/10 shadow-2xl p-1.5 space-y-1'>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('explore')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      (searchParams.get('view') || 'explore') === 'explore'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Compass size={15} className='shrink-0' />
+                  <span>Explore</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('creator', 'form')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      searchParams.get('view') === 'creator' &&
+                      searchParams.get('step') !== 'dashboard'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Plus size={15} className='shrink-0' />
+                  <span>Creator Community</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('creator', 'dashboard')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      searchParams.get('view') === 'creator' &&
+                      searchParams.get('step') === 'dashboard'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <LayoutDashboard size={15} className='shrink-0' />
+                  <span>Creator Dashboard</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('memberships')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage && searchParams.get('view') === 'memberships'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Users size={15} className='shrink-0' />
+                  <span>My Memberships</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* ── Mobile Bottom Navigation Bar ── */}

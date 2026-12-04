@@ -79,7 +79,7 @@ export default function BukaPage() {
     router.prefetch('/');
     const timer = setTimeout(() => {
       setHeroBgUrl("url('/images/buka_hero.png')");
-    }, 4500); // Matches 225 frames @ 50fps Remotion buka.gif duration
+    }, 6400); // Matches 320 frames @ 50fps Remotion buka.gif duration
     return () => {
       clearTimeout(timer);
       if (backFallbackTimerRef.current) {

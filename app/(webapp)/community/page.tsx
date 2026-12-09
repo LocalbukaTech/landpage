@@ -1259,7 +1259,7 @@ function CommunityPageContent() {
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-zinc-800">
                             <Image
-                              src={community.coverImage || community.image}
+                              src={resolveSafeCommunityImage(community)}
                               alt={community.name}
                               fill
                               className="object-cover"
@@ -1412,7 +1412,7 @@ function CommunityPageContent() {
                     >
                       <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-zinc-800">
                         <Image
-                          src={community.coverImage || community.image}
+                          src={resolveSafeCommunityImage(community)}
                           alt={community.name}
                           fill
                           className="object-cover transition-transform duration-300 group-hover:scale-105"

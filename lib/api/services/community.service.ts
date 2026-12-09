@@ -184,20 +184,70 @@ export function saveLocallyCreatedCommunity(_item: CommunityItem): void {
   clearLegacyLocalCommunities();
 }
 
+function sanitizeCommunityImageField(
+  url: string | undefined | null,
+  fallback: string,
+): string {
+  if (!url || typeof url !== 'string') return fallback;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
+  return trimmed;
+}
+
+export function sanitizeCommunityItem<T extends Partial<CommunityItem>>(item: T): T {
+  if (!item || typeof item !== 'object') return item;
+  const validCover =
+    item.coverImage && !item.coverImage.trim().startsWith('blob:')
+      ? item.coverImage.trim()
+      : undefined;
+  const validAvatar =
+    item.avatar && !item.avatar.trim().startsWith('blob:')
+      ? item.avatar.trim()
+      : undefined;
+  const validImage =
+    item.image && !item.image.trim().startsWith('blob:')
+      ? item.image.trim()
+      : undefined;
+
+  return {
+    ...item,
+    image: sanitizeCommunityImageField(
+      validCover || validImage || validAvatar,
+      '/images/community/food-table.jpg',
+    ),
+    coverImage: sanitizeCommunityImageField(
+      validCover || validImage || validAvatar,
+      '/images/community/food-table.jpg',
+    ),
+    avatar: sanitizeCommunityImageField(
+      validAvatar || validCover || validImage,
+      '/images/community/avatar-1.png',
+    ),
+  };
+}
+
 // ─── Service ───────────────────────────────────────────────────────────────
 
 export const communityService = {
   /** GET /community — Explore/discover communities */
   explore: async (params?: ExploreCommunitiesParams) => {
     clearLegacyLocalCommunities();
-    return api.get<ApiResponse<PaginatedCommunitiesResponse>>('/community', {
+    const res = await api.get<ApiResponse<PaginatedCommunitiesResponse>>('/community', {
       params,
     });
+    if (res?.data && Array.isArray(res.data.items)) {
+      res.data.items = res.data.items.map((item) => sanitizeCommunityItem(item));
+    }
+    return res;
   },
 
   /** GET /community/:idOrSlug — Single community detail */
   getOne: async (idOrSlug: string) => {
-    return api.get<ApiResponse<CommunityItem>>(`/community/${idOrSlug}`);
+    const res = await api.get<ApiResponse<CommunityItem>>(`/community/${idOrSlug}`);
+    if (res?.data) {
+      res.data = sanitizeCommunityItem(res.data);
+    }
+    return res;
   },
 
   /** POST /community/:idOrSlug/join — Join a free community */
@@ -279,16 +329,26 @@ export const communityService = {
   },
 
   /** GET /community/me/memberships — Current user's active memberships */
-  getMyMemberships: () => {
-    return api.get<ApiResponse<CommunityMembership[]>>('/community/me/memberships');
+  getMyMemberships: async () => {
+    const res = await api.get<ApiResponse<CommunityMembership[]>>('/community/me/memberships');
+    if (Array.isArray(res?.data)) {
+      res.data = res.data.map((m) =>
+        m?.community ? { ...m, community: sanitizeCommunityItem(m.community) } : m,
+      );
+    }
+    return res;
   },
 
   /** GET /community/creator/my-communities — Creator's communities */
   getMyCreatedCommunities: async () => {
     clearLegacyLocalCommunities();
-    return api.get<ApiResponse<CommunityItem[]>>(
+    const res = await api.get<ApiResponse<CommunityItem[]>>(
       '/community/creator/my-communities',
     );
+    if (Array.isArray(res?.data)) {
+      res.data = res.data.map((item) => sanitizeCommunityItem(item));
+    }
+    return res;
   },
 
   /** POST /community/create — Create new community */

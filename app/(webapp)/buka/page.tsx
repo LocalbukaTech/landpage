@@ -71,15 +71,15 @@ export default function BukaPage() {
   const router = useRouter();
   const { requireAuth } = useRequireAuth();
   const { lat, lng, loading: loadingGeo } = useGeolocation();
-  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka.gif')");
+  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka.gif?v=classic')");
   const [isNavigatingBack, setIsNavigatingBack] = useState(false);
   const backFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     router.prefetch('/');
     const timer = setTimeout(() => {
-      setHeroBgUrl("url('/images/buka_hero.png')");
-    }, 6400); // Matches 320 frames @ 50fps Remotion buka.gif duration
+      setHeroBgUrl("url('/images/buka_hero.png?v=classic')");
+    }, 3000); // Adjust this value to match your GIF duration
     return () => {
       clearTimeout(timer);
       if (backFallbackTimerRef.current) {

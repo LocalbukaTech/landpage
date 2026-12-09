@@ -1,14 +1,52 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { X, Upload, Check } from "lucide-react";
+import { X, Upload, Check, Loader2, AlertCircle } from "lucide-react";
 
 interface GalleryPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedImage: string;
   onSelectImage: (url: string) => void;
+}
+
+async function compressGalleryImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read selected image."));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) {
+        reject(new Error("Could not read selected image."));
+        return;
+      }
+      const img = new window.Image();
+      img.onerror = () =>
+        reject(new Error("Unsupported image format. Please choose JPG, PNG, or WebP."));
+      img.onload = () => {
+        const maxDim = 800;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 const GALLERY_PRESETS = [
@@ -45,15 +83,34 @@ export function GalleryPickerModal({
   onSelectImage,
 }: GalleryPickerModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const objectUrl = URL.createObjectURL(file);
-      onSelectImage(objectUrl);
+    if (!file) return;
+    setUploadError(null);
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Please select a valid JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Image must be 10MB or smaller.");
+      return;
+    }
+    setIsProcessing(true);
+    try {
+      // Convert to compressed base64 data URI (uploaded to Cloudinary by PATCH /community/:slug)
+      // instead of ephemeral URL.createObjectURL() blob: URLs that break across sessions/users
+      const compressedDataUri = await compressGalleryImage(file);
+      onSelectImage(compressedDataUri);
       onClose();
+    } catch (err: any) {
+      setUploadError(err?.message || "Failed to process image. Please try another photo.");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -75,9 +132,16 @@ export function GalleryPickerModal({
         </div>
 
         <div className="mt-5 space-y-5">
+          {uploadError && (
+            <div className="flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-300">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <span>{uploadError}</span>
+            </div>
+          )}
+
           {/* Custom upload trigger */}
           <div
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => !isProcessing && fileInputRef.current?.click()}
             className="cursor-pointer rounded-2xl border border-dashed border-white/20 bg-[#212121] p-5 text-center hover:border-[#f5c94d] hover:bg-[#262626] transition-all group"
           >
             <input
@@ -88,9 +152,15 @@ export function GalleryPickerModal({
               onChange={handleFileUpload}
             />
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/10 group-hover:bg-[#f5c94d] group-hover:text-black transition-colors">
-              <Upload className="h-5 w-5" />
+              {isProcessing ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Upload className="h-5 w-5" />
+              )}
             </div>
-            <p className="mt-2 text-xs font-semibold text-white">Upload from your device</p>
+            <p className="mt-2 text-xs font-semibold text-white">
+              {isProcessing ? "Optimizing image..." : "Upload from your device"}
+            </p>
             <p className="text-[11px] text-white/50">Supports JPG, PNG, WEBP up to 10MB</p>
           </div>
 

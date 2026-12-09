@@ -98,6 +98,16 @@ const tabs: CommunityTab[] = [
   "Paid",
 ];
 
+function resolveSafeCommunityImage(community: CommunityItem): string {
+  const candidates = [community.coverImage, community.avatar, community.image];
+  for (const c of candidates) {
+    if (c && typeof c === "string" && c.trim() && !c.trim().startsWith("blob:")) {
+      return c.trim();
+    }
+  }
+  return "/images/community/food-table.jpg";
+}
+
 const COMMUNITY_COPY = {
   plus: [
     "Exclusive recipes, tutorials, and cook-alongs from the creator.",
@@ -1139,7 +1149,7 @@ function CommunityPageContent() {
                       >
                         <div className="relative h-28 w-full bg-zinc-800">
                           <Image
-                            src={community.coverImage || community.image}
+                            src={resolveSafeCommunityImage(community)}
                             alt={community.name}
                             fill
                             className="object-cover group-hover:scale-105 transition-transform duration-300"
@@ -1188,7 +1198,7 @@ function CommunityPageContent() {
                       >
                         <div className="relative h-56 w-full overflow-hidden bg-zinc-800">
                           <Image
-                            src={community.coverImage || community.image}
+                            src={resolveSafeCommunityImage(community)}
                             alt={community.name}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -1296,7 +1306,7 @@ function CommunityPageContent() {
                       >
                         <div className="relative h-56 w-full overflow-hidden bg-zinc-800">
                           <Image
-                            src={community.coverImage || community.image}
+                            src={resolveSafeCommunityImage(community)}
                             alt={community.name}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"

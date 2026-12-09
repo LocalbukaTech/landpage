@@ -1,14 +1,11 @@
 'use client';
 
-import { use, useMemo, useState, useEffect } from 'react';
+import { use, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { Compass } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { CommunityDetailView } from '@/components/community/CommunityDetailView';
-import { MobilePaidCommunityDetails } from '@/components/community/mobile/MobilePaidCommunityDetails';
-import { MobileFreeCommunityDetails } from '@/components/community/mobile/MobileFreeCommunityDetails';
-import { MOCK_COMMUNITIES } from '@/components/community/mobile/mockData';
 import { useCommunity, useCommunityFeed } from '@/lib/api/services/community.hooks';
-import { toMobileCommunityItem } from '@/lib/api/services/community.service';
 
 interface CommunityDetailPageProps {
   params: Promise<{
@@ -16,254 +13,126 @@ interface CommunityDetailPageProps {
   }>;
 }
 
-interface StoredCreatorPost {
-  id: string;
-  communityName?: string;
-  communitySlug?: string;
-  caption?: string;
-  mediaUrl?: string;
+function sanitizeImageUrl(url?: string | null, fallback = '/images/community/food-table.jpg'): string {
+  if (!url || typeof url !== 'string') return fallback;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
+  return trimmed;
 }
-
-interface StoredCreatorCommunity {
-  name?: string;
-  bio?: string;
-  category?: 'free' | 'paid';
-  pricePerMonth?: number;
-  yearlyPrice?: number;
-  coverImage?: string;
-  avatar?: string;
-  payoutAccount?: { accountName?: string };
-}
-
-const CREATOR_POSTS_STORAGE_KEY = 'localbuka_creator_posts_v1';
-const CREATOR_COMMUNITY_STORAGE_KEY = 'localbuka_creator_community_v1';
-
-const toSlug = (val: string) =>
-  val
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
 
 export default function CommunityDetailPage({ params }: CommunityDetailPageProps) {
   const router = useRouter();
   const { id } = use(params);
-  const { data: liveCommunity } = useCommunity(id);
+  const {
+    data: liveCommunity,
+    isLoading: isLoadingCommunity,
+    isError: isCommunityError,
+  } = useCommunity(id);
   const { data: liveFeed } = useCommunityFeed(id);
 
-  const [localPosts, setLocalPosts] = useState<StoredCreatorPost[]>([]);
-  const [localCommunity, setLocalCommunity] = useState<StoredCreatorCommunity | null>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const savedPosts = window.localStorage.getItem(CREATOR_POSTS_STORAGE_KEY);
-      if (savedPosts) {
-        const parsed = JSON.parse(savedPosts);
-        if (Array.isArray(parsed)) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setLocalPosts(parsed);
-        }
-      }
-      const savedComm = window.localStorage.getItem(CREATOR_COMMUNITY_STORAGE_KEY);
-      if (savedComm) {
-        const parsed = JSON.parse(savedComm);
-        if (parsed?.name === "Chef Tolu's VIP Kitchen") {
-          window.localStorage.removeItem(CREATOR_COMMUNITY_STORAGE_KEY);
-        } else {
-          if (parsed?.name === "Nigma's Kitche") {
-            parsed.name = "Nigma's Kitchen";
-            try {
-              window.localStorage.setItem(CREATOR_COMMUNITY_STORAGE_KEY, JSON.stringify(parsed));
-            } catch {}
-          }
-          setLocalCommunity(parsed);
-        }
-      }
-    } catch {
-      // ignore localStorage errors
-    }
-  }, []);
-
-  const isLocalCreatorMatch =
-    !liveCommunity &&
-    Boolean(localCommunity?.name) &&
-    (toSlug(localCommunity!.name!) === id || id === 'my-community');
-
-  const effectiveCommunity = liveCommunity
-    ? liveCommunity
-    : isLocalCreatorMatch && localCommunity
-    ? {
-        id,
-        slug: toSlug(localCommunity.name || id),
-        name: localCommunity.name || 'Community',
-        description: localCommunity.bio || '',
-        coverImage: localCommunity.coverImage || localCommunity.avatar,
-        avatar: localCommunity.avatar || localCommunity.coverImage,
-        isFree: localCommunity.category === 'free',
-        priceAmount: localCommunity.pricePerMonth || 2000,
-        yearlyPriceAmount:
-          localCommunity.yearlyPrice || (localCommunity.pricePerMonth || 2000) * 10,
-        creator: localCommunity.payoutAccount?.accountName || 'Creator',
-        members: '1 member',
-        posts: `${localPosts.length} posts`,
-      }
-    : null;
-
-  const isChefAmaka = id === 'chef-amaka' || id === '2';
-  const isPaidCommunity = effectiveCommunity ? !effectiveCommunity.isFree : isChefAmaka;
-  const isNigeriaCulture = !id || id === 'nigeria-food-and-culture' || id === 'nigeria-food' || id === '1';
-
   const resolvedRecentPosts = useMemo(() => {
-    const apiPosts = (liveFeed?.items || []).map((p) => ({
-      id: p.id,
-      image: p.mediaUrls && p.mediaUrls.length > 0 ? p.mediaUrls[0] : undefined,
-      title: p.content || 'Community post',
-    }));
-
-    // Include newly posted creator posts from localStorage for this community (excluding old seed post-1 / post-2)
-    const matchingLocalPosts = localPosts
-      .filter((p) => {
-        if (p.id === 'post-1' || p.id === 'post-2') return false;
-        if (p.communitySlug && p.communitySlug === id) return true;
-        if (p.communityName && effectiveCommunity?.name) {
-          return toSlug(p.communityName) === toSlug(effectiveCommunity.name);
-        }
-        return isLocalCreatorMatch;
-      })
+    return (liveFeed?.items || [])
       .map((p) => ({
         id: p.id,
-        image: p.mediaUrl || undefined,
-        title: p.caption || 'Recent post',
-      }));
+        image:
+          p.mediaUrls && p.mediaUrls.length > 0 && !p.mediaUrls[0].startsWith('blob:')
+            ? p.mediaUrls[0]
+            : undefined,
+        title: p.content || 'Community post',
+      }))
+      .slice(0, 6);
+  }, [liveFeed]);
 
-    const combined: Array<{ id: string; image?: string; title: string }> = [];
-    const seen = new Set<string>();
-    for (const item of [...apiPosts, ...matchingLocalPosts]) {
-      const dedupeKey = item.id || item.image || item.title;
-      if (!seen.has(dedupeKey)) {
-        seen.add(dedupeKey);
-        combined.push(item);
-      }
-    }
-
-    if (combined.length > 0) {
-      return combined.slice(0, 6);
-    }
-
-    return [];
-  }, [liveFeed, localPosts, id, effectiveCommunity, isLocalCreatorMatch]);
-
-  const openFeedAtPost = (postId?: string) => {
-    const query = postId ? `?post=${encodeURIComponent(postId)}` : '';
-    router.push(`/community/${effectiveCommunity?.slug || id}/feed${query}`);
-  };
-
-  const mobileCommunity = liveCommunity
-    ? toMobileCommunityItem(liveCommunity)
-    : MOCK_COMMUNITIES.find((c) => c.id === id) ||
-      (isChefAmaka ? MOCK_COMMUNITIES[1] : MOCK_COMMUNITIES[0]);
-
-  if (isPaidCommunity) {
+  // Show a clean neutral loading skeleton while fetching — NEVER flash demo/mock images!
+  if (isLoadingCommunity) {
     return (
       <MainLayout>
-        {/* ── Mobile View (< md): Native Mobile Paid Community Detail ── */}
-        <div className='block md:hidden min-h-screen bg-[#141414]'>
-          <MobilePaidCommunityDetails
-            community={mobileCommunity}
-            recentPosts={resolvedRecentPosts}
-            isMember={Boolean((effectiveCommunity as any)?.isMember)}
-            onBack={() => router.push('/community')}
-            onSubscribe={() => router.push(`/community/${id}/subscribe`)}
-            onSelectPost={openFeedAtPost}
-          />
-        </div>
-
-        {/* ── Desktop View (≥ md): Exact Existing Desktop Layout ── */}
-        <div className='hidden md:block w-full max-w-[1117px] mx-auto px-2 sm:px-4 py-4'>
-          <CommunityDetailView
-            id={effectiveCommunity?.slug || id}
-            name={effectiveCommunity?.name || "Chef Amaka's kitchen"}
-            description={
-              effectiveCommunity?.description ||
-              'Weekly private recipes, live cook-alongs, and direct feedback from Chef Amaka for members serious about leveling up their cooking.'
-            }
-            coverImage={effectiveCommunity?.coverImage || '/images/community/chef-amaka-hero.jpg'}
-            avatarImage={effectiveCommunity?.avatar || '/images/community/amaka-avatar.jpg'}
-            isFree={false}
-            isMember={Boolean((effectiveCommunity as any)?.isMember)}
-            benefits={(effectiveCommunity as any)?.benefits}
-            price={
-              effectiveCommunity?.priceAmount
-                ? `₦${effectiveCommunity.priceAmount.toLocaleString('en-NG')}`
-                : '₦2,500'
-            }
-            yearlyPrice={
-              effectiveCommunity?.yearlyPriceAmount
-                ? `or ₦${effectiveCommunity.yearlyPriceAmount.toLocaleString('en-NG')} billed yearly`
-                : 'or ₦25,000 billed yearly'
-            }
-            owner={effectiveCommunity?.creator?.replace(/^By\s+/i, '') || 'Amaka Obi'}
-            membersCount={
-              effectiveCommunity
-                ? `${effectiveCommunity.members} . ${effectiveCommunity.posts}`
-                : '2.1k members . 58 posts'
-            }
-            recentPosts={resolvedRecentPosts}
-          />
+        <div className='w-full shrink-0 max-w-[1117px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 pb-28 md:pb-12'>
+          <div className='w-full h-48 sm:h-64 md:h-80 lg:h-[420px] rounded-2xl md:rounded-3xl bg-[#222225] animate-pulse' />
+          <div className='-mt-12 sm:-mt-16 ml-4 sm:ml-8 relative z-10'>
+            <div className='w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 rounded-full bg-[#2a2a2e] border-4 border-[#1a1a1a] animate-pulse' />
+          </div>
+          <div className='px-2 sm:px-4 flex flex-col lg:flex-row justify-between gap-6'>
+            <div className='space-y-3 flex-1 max-w-md'>
+              <div className='h-8 w-2/3 rounded-xl bg-[#252528] animate-pulse' />
+              <div className='h-4 w-full rounded-lg bg-[#252528] animate-pulse' />
+              <div className='h-4 w-4/5 rounded-lg bg-[#252528] animate-pulse' />
+            </div>
+            <div className='w-full sm:max-w-[320px] lg:w-[292px] h-56 rounded-2xl bg-[#222225] animate-pulse' />
+          </div>
         </div>
       </MainLayout>
     );
   }
 
+  if (isCommunityError || !liveCommunity) {
+    return (
+      <MainLayout>
+        <div className='w-full shrink-0 max-w-[680px] mx-auto px-4 py-12 text-center text-white space-y-4'>
+          <div className='mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d]'>
+            <Compass className='h-7 w-7' />
+          </div>
+          <h1 className='text-xl sm:text-2xl font-bold'>Community not found</h1>
+          <p className='text-xs sm:text-sm text-zinc-400'>
+            This community may have been removed or is not publicly visible yet.
+          </p>
+          <button
+            type='button'
+            onClick={() => router.push('/community')}
+            className='rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer'
+          >
+            Back to Communities
+          </button>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  const cleanCover = sanitizeImageUrl(
+    liveCommunity.coverImage || liveCommunity.avatar || liveCommunity.image,
+    '/images/community/food-table.jpg'
+  );
+  const cleanAvatar = sanitizeImageUrl(
+    liveCommunity.avatar || liveCommunity.coverImage || liveCommunity.image,
+    '/images/community/avatar-1.png'
+  );
+
   return (
     <MainLayout>
-      {/* ── Mobile View (< md): Native Mobile Free Community Detail ── */}
-      <div className='block md:hidden min-h-screen bg-[#141414]'>
-        <MobileFreeCommunityDetails
-          community={mobileCommunity}
+      <div className='w-full shrink-0 max-w-[1117px] mx-auto px-3 sm:px-4 py-3 sm:py-4'>
+        <CommunityDetailView
+          id={liveCommunity.slug || liveCommunity.id || id}
+          name={liveCommunity.name}
+          description={liveCommunity.description}
+          coverImage={cleanCover}
+          avatarImage={cleanAvatar}
+          isFree={liveCommunity.isFree}
+          isMember={Boolean(liveCommunity.isMember)}
+          benefits={liveCommunity.benefits}
+          price={
+            liveCommunity.priceAmount
+              ? `₦${liveCommunity.priceAmount.toLocaleString('en-NG')}`
+              : '₦2,500'
+          }
+          yearlyPrice={
+            liveCommunity.yearlyPriceAmount
+              ? `or ₦${liveCommunity.yearlyPriceAmount.toLocaleString('en-NG')} billed yearly`
+              : 'or ₦25,000 billed yearly'
+          }
+          owner={
+            liveCommunity.creator
+              ? liveCommunity.creator.replace(/^By\s+/i, '').replace(/\s+owned$/i, '')
+              : 'LocalBuka Creator'
+          }
+          membersCount={`${liveCommunity.members} · ${
+            resolvedRecentPosts.length > 0
+              ? `${resolvedRecentPosts.length} ${
+                  resolvedRecentPosts.length === 1 ? 'post' : 'posts'
+                }`
+              : liveCommunity.posts
+          }`}
           recentPosts={resolvedRecentPosts}
           onBack={() => router.push('/community')}
-          onJoin={() => openFeedAtPost()}
-          onSelectPost={openFeedAtPost}
-        />
-      </div>
-
-      {/* ── Desktop View (≥ md): Exact Existing Desktop Layout ── */}
-      <div className='hidden md:block w-full max-w-[1117px] mx-auto px-2 sm:px-4 py-4'>
-        <CommunityDetailView
-          id={effectiveCommunity?.slug || id}
-          name={
-            effectiveCommunity?.name ||
-            (isNigeriaCulture ? 'Nigeria food and culture' : 'Lagos Street Food Explorers')
-          }
-          description={
-            effectiveCommunity?.description ||
-            (isNigeriaCulture
-              ? 'A space to explore Nigerian dishes, cooking traditions, and the stories behind the food. Share recipes, ask questions, and connect with fellow food lovers across the country.'
-              : 'Discover the hidden buka gems, late-night spots, and authentic street flavors across Lagos.')
-          }
-          coverImage={effectiveCommunity?.coverImage || '/images/community/rec-nigeria-food.jpg'}
-          avatarImage={effectiveCommunity?.avatar || '/images/community/community-logo.svg'}
-          isFree={true}
-          isMember={Boolean((effectiveCommunity as any)?.isMember)}
-          owner={
-            effectiveCommunity?.creator &&
-            effectiveCommunity.creator !== 'Creator'
-              ? effectiveCommunity.creator.replace(/\s+owned$/i, '')
-              : localCommunity?.payoutAccount?.accountName || 'LocalBuka Creator'
-          }
-          membersCount={
-            effectiveCommunity
-              ? `${effectiveCommunity.members} . ${
-                  resolvedRecentPosts.length > 0
-                    ? `${resolvedRecentPosts.length} ${
-                        resolvedRecentPosts.length === 1 ? 'post' : 'posts'
-                      }`
-                    : effectiveCommunity.posts
-                }`
-              : '1 member . 0 posts'
-          }
-          recentPosts={resolvedRecentPosts}
         />
       </div>
     </MainLayout>

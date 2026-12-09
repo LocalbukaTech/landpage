@@ -67,12 +67,13 @@ export default function CommunityFeedPage({ params }: CommunityFeedPageProps) {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
 
-  const communityAvatar =
+  const rawAvatar =
     community?.avatar ||
     community?.coverImage ||
     community?.image ||
-    localMeta.avatar ||
     '';
+  const communityAvatar =
+    rawAvatar && !rawAvatar.startsWith('blob:') ? rawAvatar : '';
 
   return (
     <MainLayout>

@@ -326,6 +326,11 @@ export const communityService = {
         .replace(/(^-|-$)/g, '') ||
       `community-${Date.now()}`;
 
+    const resolvedCover =
+      data.coverImage && data.coverImage !== data.avatar
+        ? data.coverImage
+        : undefined;
+
     clearLegacyLocalCommunities();
     return api.post<ApiResponse<CommunityItem>>('/community/create', {
       name: data.name,
@@ -343,7 +348,7 @@ export const communityService = {
       ...(data.payoutAccount?.accountName
         ? { payoutAccountName: data.payoutAccount.accountName }
         : {}),
-      coverImage: data.coverImage || data.avatar,
+      ...(resolvedCover ? { coverImage: resolvedCover } : {}),
       avatar: data.avatar,
       accent: data.accent || (isFree ? 'green' : 'yellow'),
       benefits: data.benefits || [],

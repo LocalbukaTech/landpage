@@ -49,13 +49,14 @@ export function CommunityMembershipsList({ onBack }: CommunityMembershipsListPro
               'suya-grill',
             ].includes(m.community?.slug || '')
         )
-        .map((m) => ({
-          id: m.community?.slug || m.communityId,
-          name: m.community?.name || 'Community',
-          avatar:
-            m.community?.avatar ||
-            m.community?.coverImage ||
-            '/images/community/chef-amaka-avatar.jpg',
+        .map((m) => {
+          const rawAvatar = [m.community?.avatar, m.community?.coverImage].find(
+            (u) => u && typeof u === 'string' && u.trim() && !u.trim().startsWith('blob:')
+          );
+          return {
+            id: m.community?.slug || m.communityId,
+            name: m.community?.name || 'Community',
+            avatar: rawAvatar || '/images/community/avatar-1.png',
           price:
             m.community?.price ||
             (m.membershipType === 'free' ? 'Free' : '₦2,500/month'),
@@ -67,7 +68,8 @@ export function CommunityMembershipsList({ onBack }: CommunityMembershipsListPro
                 year: 'numeric',
               })
             : 'Active',
-        }));
+          };
+        });
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMemberships(mapped);
     }

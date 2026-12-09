@@ -200,6 +200,12 @@ function CommunityPageContent() {
           if (parsed?.payoutAccount?.accountName === "Tolu Olawale") {
             parsed.payoutAccount.accountName = "";
           }
+          if (typeof parsed?.avatar === "string" && parsed.avatar.trim().startsWith("blob:")) {
+            parsed.avatar = DEFAULT_CREATOR_DATA.avatar;
+          }
+          if (typeof parsed?.coverImage === "string" && parsed.coverImage.trim().startsWith("blob:")) {
+            parsed.coverImage = DEFAULT_CREATOR_DATA.coverImage;
+          }
           setCreatorData({
             ...DEFAULT_CREATOR_DATA,
             scheduledLaunchDate: new Date().toISOString().split("T")[0],

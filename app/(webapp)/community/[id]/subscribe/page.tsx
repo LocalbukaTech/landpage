@@ -53,12 +53,21 @@ export default function CommunitySubscribePage({ params }: CommunitySubscribePag
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
 
-  const communityImage =
-    community?.coverImage ||
-    community?.avatar ||
-    localCreatorFallback?.coverImage ||
-    localCreatorFallback?.avatar ||
-    '/images/community/cover-1.jpg';
+  const pickSafeUrl = (...urls: Array<string | undefined | null>) => {
+    for (const u of urls) {
+      if (u && typeof u === 'string' && u.trim() && !u.trim().startsWith('blob:')) {
+        return u.trim();
+      }
+    }
+    return '/images/community/cover-1.jpg';
+  };
+
+  const communityImage = pickSafeUrl(
+    community?.coverImage,
+    community?.avatar,
+    localCreatorFallback?.coverImage,
+    localCreatorFallback?.avatar,
+  );
 
   return (
     <MainLayout>

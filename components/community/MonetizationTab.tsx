@@ -11,6 +11,7 @@ import {
   Building2,
   Edit3,
   Clock,
+  Loader2,
 } from "lucide-react";
 import { WithdrawModal } from "./modals/WithdrawModal";
 import {
@@ -18,27 +19,39 @@ import {
   PAID_COMMUNITIES_ENABLED,
   type CreatorCommunityFormData,
 } from "./CreatorCommunityForm";
-import { useCreatorEarnings } from "@/lib/api/services/community.hooks";
+import {
+  useCreatorEarnings,
+  useNigerianBanks,
+} from "@/lib/api/services/community.hooks";
+import { communityService } from "@/lib/api/services/community.service";
 import { useAuth } from "@/context/AuthContext";
 
 interface MonetizationTabProps {
   community?: CreatorCommunityFormData;
+  communitySlug?: string;
   onUpdateCommunity?: (updates: Partial<CreatorCommunityFormData>) => void;
 }
 
 export function MonetizationTab({
   community,
+  communitySlug,
   onUpdateCommunity,
 }: MonetizationTabProps) {
   const { user: authUser } = useAuth();
-  const { data: liveEarnings } = useCreatorEarnings();
+  const { data: liveEarnings, refetch: refetchEarnings } = useCreatorEarnings();
+  const { data: liveBanks } = useNigerianBanks();
   const [withdrawnTotal, setWithdrawnTotal] = useState(0);
 
-  // Real balance directly from backend earnings (0.00 when no paid subscriptions yet)
+  const isPaystackLive =
+    PAID_COMMUNITIES_ENABLED || Boolean(liveEarnings?.paystackConfigured);
+  const paystackMode = liveEarnings?.paystackMode || "unconfigured";
+
   const baseBalance =
     typeof liveEarnings?.availableBalance === "number"
       ? liveEarnings.availableBalance
       : 0;
+  const pendingHoldBalance = liveEarnings?.pendingHoldBalance ?? 0;
+  const totalWithdrawn = liveEarnings?.totalWithdrawn ?? 0;
   const balance = Math.max(0, baseBalance - withdrawnTotal);
 
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
@@ -60,33 +73,54 @@ export function MonetizationTab({
       ? "year"
       : "month";
 
-  // Remove stale "Tolu Olawale / 2083948192" defaults
-  const hasRealPayoutAccount =
+  // Remove stale "Tolu Olawale / 2083948192" defaults and prefer backend-persisted payout account
+  const backendSavedBank = liveEarnings?.savedPayoutAccount;
+  const hasLocalPayoutAccount =
     Boolean(community?.payoutAccount?.accountNumber) &&
     community?.payoutAccount?.accountNumber !== "2083948192" &&
     community?.payoutAccount?.accountName !== "Tolu Olawale";
 
+  const effectiveSavedBank = backendSavedBank?.accountNumber
+    ? backendSavedBank
+    : hasLocalPayoutAccount
+    ? community!.payoutAccount
+    : null;
+
+  const bankOptions =
+    liveBanks && liveBanks.length > 0
+      ? liveBanks
+      : NIGERIAN_BANKS.map((b) => ({ code: b.code, name: b.name, slug: b.code }));
+
   const [bankCode, setBankCode] = useState(
-    community?.payoutAccount?.bankCode || "zenith"
+    effectiveSavedBank?.bankCode || "057"
   );
   const [accountNumber, setAccountNumber] = useState(
-    hasRealPayoutAccount ? community?.payoutAccount?.accountNumber || "" : ""
+    effectiveSavedBank?.accountNumber || ""
   );
   const [accountName, setAccountName] = useState(
-    hasRealPayoutAccount
-      ? community?.payoutAccount?.accountName || ""
-      : authUser?.fullName || ""
+    effectiveSavedBank?.accountName || authUser?.fullName || ""
   );
+  const [isResolvingBank, setIsResolvingBank] = useState(false);
 
-  const displayBankName = hasRealPayoutAccount
-    ? community?.payoutAccount?.bankName
-    : null;
-  const displayAccountNumber = hasRealPayoutAccount
-    ? community?.payoutAccount?.accountNumber
-    : null;
-  const displayAccountName = hasRealPayoutAccount
-    ? community?.payoutAccount?.accountName
-    : null;
+  const triggerBankResolve = (nextAcct: string, nextBank: string) => {
+    if (nextAcct.length !== 10 || !nextBank) return;
+    setIsResolvingBank(true);
+    communityService
+      .resolveBankAccount(nextAcct, nextBank)
+      .then((res) => {
+        if (res?.data?.verified && res.data.accountName) {
+          setAccountName(res.data.accountName);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setIsResolvingBank(false);
+      });
+  };
+
+  const displayBankName = effectiveSavedBank?.bankName || null;
+  const displayAccountNumber = effectiveSavedBank?.accountNumber || null;
+  const displayAccountName = effectiveSavedBank?.accountName || null;
 
   const slug =
     communityName
@@ -111,7 +145,7 @@ export function MonetizationTab({
         "Direct updates and recipes from the creator",
       ];
 
-  const handleSaveBankAccount = (e: React.FormEvent) => {
+  const handleSaveBankAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedNum = accountNumber.replace(/\D/g, "");
     if (cleanedNum.length !== 10) {
@@ -125,7 +159,21 @@ export function MonetizationTab({
       return;
     }
     const selectedBank =
-      NIGERIAN_BANKS.find((b) => b.code === bankCode)?.name || "Zenith Bank PLC";
+      bankOptions.find((b) => b.code === bankCode || b.slug === bankCode)?.name ||
+      "Zenith Bank PLC";
+
+    const targetSlug = communitySlug || slug;
+    try {
+      await communityService.updateCommunity(targetSlug, {
+        payoutBankCode: bankCode,
+        payoutBankName: selectedBank,
+        payoutAccountNumber: cleanedNum,
+        payoutAccountName: accountName.trim(),
+      });
+      await refetchEarnings();
+    } catch {
+      // also persist locally below
+    }
 
     onUpdateCommunity?.({
       payoutAccount: {
@@ -142,6 +190,7 @@ export function MonetizationTab({
 
   const handleWithdrawSuccess = (amount: number) => {
     setWithdrawnTotal((prev) => prev + amount);
+    void refetchEarnings();
     setToastMessage(
       `Successfully initiated withdrawal of ₦${amount.toLocaleString("en-NG")}`
     );
@@ -174,14 +223,14 @@ export function MonetizationTab({
           <h2 className="text-xl md:text-2xl font-semibold tracking-tight text-white">
             Earnings (92% Creator Share)
           </h2>
-          {!PAID_COMMUNITIES_ENABLED ? (
+          {!isPaystackLive ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c94d]/15 border border-[#f5c94d]/30 px-3 py-1 text-xs font-semibold text-[#f5c94d]">
               <Clock className="h-3.5 w-3.5" />
-              Paid Monetization · Coming Soon
+              Paid Monetization · Ready for Paystack Key
             </span>
           ) : (
             <span className="rounded-full bg-[#4ade80]/15 px-3 py-1 text-xs font-semibold text-[#4ade80]">
-              7-Day Holding Period Active
+              Paystack {paystackMode === "live" ? "Live" : "Test Mode"} · 7-Day Hold Active
             </span>
           )}
         </div>
@@ -192,6 +241,27 @@ export function MonetizationTab({
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           })}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+          <div className="rounded-2xl bg-[#1a1a1a] border border-white/5 p-3.5">
+            <span className="block text-[11px] text-white/50">7-Day Hold (Pending)</span>
+            <span className="text-sm font-bold text-white">
+              ₦{pendingHoldBalance.toLocaleString("en-NG")}
+            </span>
+          </div>
+          <div className="rounded-2xl bg-[#1a1a1a] border border-white/5 p-3.5">
+            <span className="block text-[11px] text-white/50">Total Disbursed</span>
+            <span className="text-sm font-bold text-[#4ade80]">
+              ₦{totalWithdrawn.toLocaleString("en-NG")}
+            </span>
+          </div>
+          <div className="rounded-2xl bg-[#1a1a1a] border border-white/5 p-3.5 col-span-2 sm:col-span-1">
+            <span className="block text-[11px] text-white/50">Gross Revenue</span>
+            <span className="text-sm font-bold text-white">
+              ₦{(liveEarnings?.grossRevenue ?? 0).toLocaleString("en-NG")}
+            </span>
+          </div>
         </div>
 
         <p className="text-xs text-white/50">
@@ -259,10 +329,14 @@ export function MonetizationTab({
             >
               <select
                 value={bankCode}
-                onChange={(e) => setBankCode(e.target.value)}
+                onChange={(e) => {
+                  const nextBank = e.target.value;
+                  setBankCode(nextBank);
+                  triggerBankResolve(accountNumber, nextBank);
+                }}
                 className="rounded-xl bg-[#242428] border border-white/10 px-3 py-2 text-xs text-white focus:border-[#f5c94d] focus:outline-none"
               >
-                {NIGERIAN_BANKS.map((b) => (
+                {bankOptions.map((b) => (
                   <option key={b.code} value={b.code}>
                     {b.name}
                   </option>
@@ -273,18 +347,25 @@ export function MonetizationTab({
                 maxLength={10}
                 placeholder="10-digit Account Number"
                 value={accountNumber}
-                onChange={(e) =>
-                  setAccountNumber(e.target.value.replace(/\D/g, ""))
-                }
+                onChange={(e) => {
+                  const nextAcct = e.target.value.replace(/\D/g, "");
+                  setAccountNumber(nextAcct);
+                  triggerBankResolve(nextAcct, bankCode);
+                }}
                 className="rounded-xl bg-[#242428] border border-white/10 px-3 py-2 text-xs text-white placeholder-white/40 focus:border-[#f5c94d] focus:outline-none"
               />
-              <input
-                type="text"
-                placeholder="Account Holder Name"
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value)}
-                className="rounded-xl bg-[#242428] border border-white/10 px-3 py-2 text-xs text-white placeholder-white/40 focus:border-[#f5c94d] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Account Holder Name"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  className="w-full rounded-xl bg-[#242428] border border-white/10 px-3 py-2 text-xs text-white placeholder-white/40 focus:border-[#f5c94d] focus:outline-none"
+                />
+                {isResolvingBank && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#f5c94d] absolute right-2.5 top-1/2 -translate-y-1/2" />
+                )}
+              </div>
               <div className="sm:col-span-3 flex justify-end gap-2">
                 <button
                   type="button"
@@ -421,6 +502,7 @@ export function MonetizationTab({
         isOpen={isWithdrawOpen}
         onClose={() => setIsWithdrawOpen(false)}
         availableBalance={balance}
+        initialBankAccount={effectiveSavedBank}
         onSuccess={handleWithdrawSuccess}
       />
     </div>

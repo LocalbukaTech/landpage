@@ -430,6 +430,7 @@ export function CreatorDashboard({
         {activeTab === "Monetization" && (
           <MonetizationTab
             community={community}
+            communitySlug={effectiveCommunitySlug || undefined}
             onUpdateCommunity={onUpdateCommunity}
           />
         )}

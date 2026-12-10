@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Loader2, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, CreditCard, ShieldCheck, AlertCircle } from "lucide-react";
 import { MobileCommunityItem, BillingPeriod } from "./types";
 import { cn } from "@/lib/utils";
 import {
-  useSubscribeCommunity,
   useInitializeCommunityPayment,
 } from "@/lib/api/services/community.hooks";
 
@@ -26,8 +25,8 @@ export function MobileSubscribeCheckout({
   const [gateway, setGateway] = useState<"paystack" | "korapay">("paystack");
   const [selectedCard, setSelectedCard] = useState<"valid" | "failed">("valid");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  const subscribeMutation = useSubscribeCommunity();
   const initPaymentMutation = useInitializeCommunityPayment();
 
   const monthlyPrice = community.priceAmount || 2500;
@@ -39,6 +38,7 @@ export function MobileSubscribeCheckout({
       : `₦${yearlyPrice.toLocaleString("en-NG")}/yr`;
 
   const handleSubscribe = async () => {
+    setCheckoutError(null);
     setIsProcessing(true);
     if (selectedCard === "failed") {
       setTimeout(() => {
@@ -49,7 +49,12 @@ export function MobileSubscribeCheckout({
     }
 
     const prefix = gateway === "korapay" ? "KPY" : "PSK";
-    let paymentReference = `${prefix}-${Date.now()}`;
+    const paymentReference = `${prefix}-${Date.now()}`;
+    const activeAmount = billingPeriod === "monthly" ? monthlyPrice : yearlyPrice;
+    const callbackUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/community/${community.id}/subscribe/success?plan=${billingPeriod}&amount=${activeAmount}&gateway=${gateway}`
+        : undefined;
 
     try {
       const initRes = await initPaymentMutation.mutateAsync({
@@ -58,35 +63,26 @@ export function MobileSubscribeCheckout({
           billingPeriod,
           provider: gateway,
           paymentReference,
+          callbackUrl,
         },
       });
-      if (initRes?.data?.reference) {
-        paymentReference = initRes.data.reference;
-      }
       if (initRes?.data?.authorizationUrl && typeof window !== "undefined") {
         window.location.href = initRes.data.authorizationUrl;
         return;
       }
-    } catch {
-      // fallback to subscription completion
+      setIsProcessing(false);
+      setCheckoutError(
+        "Paystack checkout URL was not returned. Check server PAYSTACK_SECRET_KEY.",
+      );
+    } catch (err: any) {
+      setIsProcessing(false);
+      setCheckoutError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Unable to initialize Paystack checkout. Please sign in and try again.",
+      );
+      void onPaymentSuccess;
     }
-
-    subscribeMutation.mutate(
-      {
-        idOrSlug: community.id,
-        data: {
-          billingPeriod,
-          provider: gateway,
-          paymentReference,
-        },
-      },
-      {
-        onSettled: () => {
-          setIsProcessing(false);
-          onPaymentSuccess();
-        },
-      },
-    );
   };
 
   return (
@@ -103,6 +99,12 @@ export function MobileSubscribeCheckout({
           <ArrowLeft size={21} />
         </button>
       </header>
+      {checkoutError && (
+        <div className="mx-4 mt-2 flex items-start gap-2 rounded-xl bg-red-500/15 border border-red-500/40 px-3.5 py-2.5 text-xs text-red-300">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <span>{checkoutError}</span>
+        </div>
+      )}
 
       {/* Main Body */}
       <div className="flex-1 overflow-y-auto px-5 pt-1 pb-8 space-y-6">

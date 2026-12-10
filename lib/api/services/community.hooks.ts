@@ -146,6 +146,7 @@ export const useRequestCreatorPayout = () => {
   return useMutation({
     mutationFn: (data: {
       amount: number;
+      bankCode?: string;
       bankName: string;
       accountNumber: string;
       accountName?: string;
@@ -153,6 +154,87 @@ export const useRequestCreatorPayout = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.community.earnings() });
       queryClient.invalidateQueries({ queryKey: queryKeys.community.payouts() });
+    },
+  });
+};
+
+export const usePaymentGatewayStatus = () => {
+  return useQuery({
+    queryKey: [...queryKeys.community.all, 'payment-status'],
+    queryFn: async () => {
+      const response = await communityService.getPaymentStatus();
+      return response.data;
+    },
+    staleTime: 60_000,
+  });
+};
+
+export const useNigerianBanks = () => {
+  return useQuery({
+    queryKey: [...queryKeys.community.all, 'nigerian-banks'],
+    queryFn: async () => {
+      const response = await communityService.listBanks();
+      return response.data;
+    },
+    staleTime: 60 * 60 * 1000,
+  });
+};
+
+export const useVerifyCommunityPayment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reference: string) => communityService.verifyPayment(reference),
+    onSuccess: (res) => {
+      const slug = res?.data?.communitySlug;
+      if (slug) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.community.detail(slug) });
+      }
+      queryClient.invalidateQueries({ queryKey: queryKeys.community.memberships() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.community.earnings() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.community.all });
+    },
+  });
+};
+
+export const useAdminPayouts = (status?: string) => {
+  return useQuery({
+    queryKey: [...queryKeys.community.payouts(), 'admin', status || 'all'],
+    queryFn: async () => {
+      const response = await communityService.adminListPayouts(status);
+      return response.data;
+    },
+  });
+};
+
+export const useAdminCommunityTransactions = () => {
+  return useQuery({
+    queryKey: [...queryKeys.community.all, 'admin-transactions'],
+    queryFn: async () => {
+      const response = await communityService.adminListTransactions();
+      return response.data;
+    },
+  });
+};
+
+export const useAdminReviewPayout = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        action: 'trigger_paystack_transfer' | 'mark_paid' | 'reject';
+        adminNote?: string;
+      };
+    }) => communityService.adminReviewPayout(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.community.payouts() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.community.earnings() });
+      queryClient.invalidateQueries({
+        queryKey: [...queryKeys.community.all, 'admin-transactions'],
+      });
     },
   });
 };

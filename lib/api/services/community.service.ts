@@ -110,6 +110,10 @@ export interface CommunityMembership {
 
 export interface CreatorEarningsSummary {
   availableBalance: number;
+  pendingHoldBalance?: number;
+  pendingWithdrawalBalance?: number;
+  totalWithdrawn?: number;
+  totalCreatorShare?: number;
   grossRevenue: number;
   creatorSharePercent: number;
   platformFeePercent: number;
@@ -119,6 +123,118 @@ export interface CreatorEarningsSummary {
   holdingPeriodDays: number;
   currency: string;
   supportedGateways: string[];
+  paystackConfigured?: boolean;
+  paystackMode?: 'live' | 'test' | 'unconfigured';
+  savedPayoutAccount?: {
+    bankCode: string;
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  } | null;
+  recentTransactions?: Array<{
+    id: string;
+    reference: string;
+    amount: number;
+    creatorShare: number;
+    platformFee: number;
+    billingPeriod: string;
+    status: string;
+    paidAt: string | null;
+    availableAt: string | null;
+    isMatured: boolean;
+  }>;
+  recentPayouts?: Array<{
+    id: string;
+    reference: string;
+    amount: number;
+    transferFee: number;
+    netAmount: number;
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    status: string;
+    payoutMethod: string;
+    adminNote: string | null;
+    createdAt: string;
+    processedAt: string | null;
+  }>;
+}
+
+export interface PaymentGatewayStatusResponse {
+  paystackConfigured: boolean;
+  mode: 'live' | 'test' | 'unconfigured';
+  publicKey: string | null;
+  autoTransferEnabled: boolean;
+  holdingPeriodDays: number;
+  creatorSharePercent: number;
+  platformFeePercent: number;
+}
+
+export interface NigerianBankItem {
+  code: string;
+  name: string;
+  slug: string;
+}
+
+export interface ResolvedBankAccountResponse {
+  verified: boolean;
+  mode: 'live' | 'test' | 'unconfigured';
+  accountNumber: string;
+  bankCode: string;
+  accountName: string | null;
+  message?: string;
+}
+
+export interface AdminPayoutItem {
+  id: string;
+  reference: string;
+  creatorId: string;
+  creatorName: string;
+  creatorEmail: string | null;
+  amount: number;
+  transferFee: number;
+  netAmount: number;
+  currency: string;
+  bankCode: string | null;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  status: 'pending' | 'processing' | 'paid' | 'rejected' | 'failed';
+  payoutMethod: 'paystack_transfer' | 'manual_admin';
+  transferCode: string | null;
+  adminNote: string | null;
+  createdAt: string;
+  processedAt: string | null;
+}
+
+export interface AdminPayoutsListResponse {
+  summary: {
+    pendingCount: number;
+    pendingAmount: number;
+    paidAmount: number;
+    totalPlatformFees: number;
+    totalGrossVolume: number;
+    paystackMode: 'live' | 'test' | 'unconfigured';
+  };
+  items: AdminPayoutItem[];
+}
+
+export interface AdminCommunityTransactionItem {
+  id: string;
+  reference: string;
+  communityId: string | null;
+  communityName: string;
+  subscriberName: string;
+  subscriberEmail: string | null;
+  billingPeriod: string;
+  amount: number;
+  creatorShare: number;
+  platformFee: number;
+  status: string;
+  channel: string | null;
+  paidAt: string | null;
+  availableAt: string | null;
+  createdAt: string;
 }
 
 export interface PaymentInitializeResponse {
@@ -133,7 +249,7 @@ export interface PaymentInitializeResponse {
   billingPeriod: 'monthly' | 'yearly';
   communityId?: string;
   communityName?: string;
-  mode: 'live' | 'ready';
+  mode: 'live' | 'test' | 'ready';
 }
 
 export interface CommunityNotificationItem {
@@ -301,9 +417,48 @@ export const communityService = {
     return api.get<ApiResponse<CreatorEarningsSummary>>('/community/creator/earnings');
   },
 
+  /** GET /community/payments/status — Paystack gateway live/test/unconfigured status */
+  getPaymentStatus: () => {
+    return api.get<ApiResponse<PaymentGatewayStatusResponse>>('/community/payments/status');
+  },
+
+  /** GET /community/payments/banks — Supported Nigerian banks with Paystack bank codes */
+  listBanks: () => {
+    return api.get<ApiResponse<NigerianBankItem[]>>('/community/payments/banks');
+  },
+
+  /** GET /community/payments/resolve-account — Verify 10-digit NUBAN account name */
+  resolveBankAccount: (accountNumber: string, bankCode: string) => {
+    return api.get<ApiResponse<ResolvedBankAccountResponse>>(
+      '/community/payments/resolve-account',
+      { params: { accountNumber, bankCode } },
+    );
+  },
+
+  /** GET /community/payments/verify/:reference — Verify Paystack reference & unlock membership */
+  verifyPayment: (reference: string) => {
+    return api.get<
+      ApiResponse<{
+        success: boolean;
+        verified: boolean;
+        reference: string;
+        amount: number;
+        creatorShare: number;
+        platformFee: number;
+        billingPeriod: string;
+        availableAt: string;
+        communityId: string;
+        communitySlug: string;
+        communityName: string;
+        message: string;
+      }>
+    >(`/community/payments/verify/${encodeURIComponent(reference)}`);
+  },
+
   /** POST /community/creator/payouts — Request creator payout withdrawal */
   requestCreatorPayout: (data: {
     amount: number;
+    bankCode?: string;
     bankName: string;
     accountNumber: string;
     accountName?: string;
@@ -313,9 +468,13 @@ export const communityService = {
         success: boolean;
         reference: string;
         amount: number;
+        transferFee?: number;
+        netAmount?: number;
         bankName: string;
         accountNumber: string;
+        accountName?: string;
         status: string;
+        payoutMethod?: string;
         message: string;
       }>
     >('/community/creator/payouts', data);
@@ -401,6 +560,7 @@ export const communityService = {
       pricePerYear: isFree ? 0 : data.pricePerYear || effectivePrice * 10,
       ...(data.costBracket ? { costBracket: data.costBracket } : {}),
       ...(data.primaryPaymentMethod ? { primaryPaymentMethod: data.primaryPaymentMethod } : {}),
+      ...(data.payoutAccount?.bankCode ? { payoutBankCode: data.payoutAccount.bankCode } : {}),
       ...(data.payoutAccount?.bankName ? { payoutBankName: data.payoutAccount.bankName } : {}),
       ...(data.payoutAccount?.accountNumber
         ? { payoutAccountNumber: data.payoutAccount.accountNumber }
@@ -539,6 +699,10 @@ export const communityService = {
       pricePerMonth?: number;
       pricePerYear?: number;
       visibility?: boolean;
+      payoutBankCode?: string;
+      payoutBankName?: string;
+      payoutAccountNumber?: string;
+      payoutAccountName?: string;
     },
   ) => {
     return api.patch<ApiResponse<CommunityItem>>(`/community/${idOrSlug}`, data);
@@ -576,6 +740,34 @@ export const communityService = {
   ) => {
     return api.patch<ApiResponse<{ success: boolean; message: string; data: CommunityItem }>>(
       `/community/admin/${id}/review`,
+      data,
+    );
+  },
+
+  /** GET /community/admin/payouts — Admin creator payout queue + platform fee KPIs */
+  adminListPayouts: (status?: string) => {
+    return api.get<ApiResponse<AdminPayoutsListResponse>>('/community/admin/payouts', {
+      params: status && status !== 'all' ? { status } : undefined,
+    });
+  },
+
+  /** GET /community/admin/transactions — Admin Paystack subscription ledger */
+  adminListTransactions: () => {
+    return api.get<ApiResponse<AdminCommunityTransactionItem[]>>(
+      '/community/admin/transactions',
+    );
+  },
+
+  /** PATCH /community/admin/payouts/:id — Admin trigger Paystack transfer, mark paid, or reject */
+  adminReviewPayout: (
+    id: string,
+    data: {
+      action: 'trigger_paystack_transfer' | 'mark_paid' | 'reject';
+      adminNote?: string;
+    },
+  ) => {
+    return api.patch<ApiResponse<{ success: boolean; message: string; payout: AdminPayoutItem }>>(
+      `/community/admin/payouts/${id}`,
       data,
     );
   },

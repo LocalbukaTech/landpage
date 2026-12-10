@@ -3,10 +3,9 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, CreditCard, Building2, CheckCircle2, Lock } from 'lucide-react';
+import { ShieldCheck, CreditCard, Building2, CheckCircle2, Lock, AlertCircle } from 'lucide-react';
 import { BackCircleButton } from '@/components/ui/BackCircleButton';
 import {
-  useSubscribeCommunity,
   useInitializeCommunityPayment,
 } from '@/lib/api/services/community.hooks';
 
@@ -32,13 +31,13 @@ export function CommunitySubscribeView({
   onBack,
 }: CommunitySubscribeViewProps) {
   const router = useRouter();
-  const subscribeMutation = useSubscribeCommunity();
   const initPaymentMutation = useInitializeCommunityPayment();
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'yearly'>('monthly');
   const [paymentGateway, setPaymentGateway] = useState<'paystack' | 'korapay'>('paystack');
   const [paystackMethod, setPaystackMethod] = useState<'card' | 'transfer' | 'ussd'>('card');
   const [cardLast4, setCardLast4] = useState('8821');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const activeAmount = selectedPlan === 'monthly' ? Math.max(2000, monthlyAmount) : Math.max(20000, yearlyAmount);
   const creatorShare = Math.round(activeAmount * 0.92);
@@ -56,6 +55,7 @@ export function CommunitySubscribeView({
   };
 
   const handleContinuePayment = async (simulateFailure = false) => {
+    setCheckoutError(null);
     setIsSubmitting(true);
     if (simulateFailure || cardLast4.trim() === '4417') {
       setTimeout(() => {
@@ -66,7 +66,11 @@ export function CommunitySubscribeView({
     }
 
     const prefix = paymentGateway === 'korapay' ? 'KPY' : 'PSK';
-    let paymentReference = `${prefix}-${Date.now()}`;
+    const paymentReference = `${prefix}-${Date.now()}`;
+    const callbackUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/community/${communityId}/subscribe/success?plan=${selectedPlan}&amount=${activeAmount}&gateway=${paymentGateway}`
+        : undefined;
 
     try {
       const initRes = await initPaymentMutation.mutateAsync({
@@ -75,38 +79,26 @@ export function CommunitySubscribeView({
           billingPeriod: selectedPlan,
           provider: paymentGateway,
           paymentReference,
+          callbackUrl,
         },
       });
       const initData = initRes?.data;
-      if (initData?.reference) {
-        paymentReference = initData.reference;
-      }
       if (initData?.authorizationUrl && typeof window !== 'undefined') {
         window.location.href = initData.authorizationUrl;
         return;
       }
-    } catch {
-      // Fallback to direct subscription verification
+      setIsSubmitting(false);
+      setCheckoutError(
+        'Could not open Paystack checkout URL. Ensure PAYSTACK_SECRET_KEY is configured on the server.',
+      );
+    } catch (err: any) {
+      setIsSubmitting(false);
+      setCheckoutError(
+        err?.response?.data?.message ||
+          err?.message ||
+          'Unable to initialize Paystack checkout. Please sign in and try again.',
+      );
     }
-
-    subscribeMutation.mutate(
-      {
-        idOrSlug: communityId,
-        data: {
-          billingPeriod: selectedPlan,
-          provider: paymentGateway,
-          paymentReference,
-        },
-      },
-      {
-        onSettled: () => {
-          setIsSubmitting(false);
-          router.push(
-            `/community/${communityId}/subscribe/success?plan=${selectedPlan}&amount=${activeAmount}&gateway=${paymentGateway}&ref=${paymentReference}`,
-          );
-        },
-      },
-    );
   };
 
   return (
@@ -159,6 +151,15 @@ export function CommunitySubscribeView({
             Choose a membership plan (Base Plan starts at ₦2,000/month). Cancel anytime.
           </p>
         </div>
+
+        {checkoutError && (
+          <div className='w-full px-6 mb-4'>
+            <div className='flex items-start gap-2 rounded-xl bg-red-500/15 border border-red-500/40 px-3.5 py-2.5 text-xs text-red-300 text-left'>
+              <AlertCircle className='w-4 h-4 text-red-400 shrink-0 mt-0.5' />
+              <span>{checkoutError}</span>
+            </div>
+          </div>
+        )}
 
         {/* Plan Options */}
         <div className='w-full px-6 space-y-3 mb-5'>

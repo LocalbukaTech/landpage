@@ -64,15 +64,26 @@ export const COST_BRACKETS = [
 
 export type CostBracketId = (typeof COST_BRACKETS)[number]['id'] | 'custom';
 
+import { usePaymentGatewayStatus, useNigerianBanks } from '@/lib/api/services/community.hooks';
+import { communityService } from '@/lib/api/services/community.service';
+
 export const NIGERIAN_BANKS = [
-  { code: 'zenith', name: 'Zenith Bank PLC' },
-  { code: 'gtb', name: 'Guaranty Trust Bank (GTBank)' },
-  { code: 'access', name: 'Access Bank' },
-  { code: 'firstbank', name: 'First Bank of Nigeria' },
-  { code: 'uba', name: 'United Bank for Africa (UBA)' },
-  { code: 'kuda', name: 'Kuda Microfinance Bank' },
-  { code: 'moniepoint', name: 'Moniepoint MFB' },
-  { code: 'opay', name: 'OPay (PayCom)' },
+  { code: '057', name: 'Zenith Bank PLC' },
+  { code: '058', name: 'Guaranty Trust Bank (GTBank)' },
+  { code: '044', name: 'Access Bank' },
+  { code: '011', name: 'First Bank of Nigeria' },
+  { code: '033', name: 'United Bank for Africa (UBA)' },
+  { code: '50211', name: 'Kuda Microfinance Bank' },
+  { code: '50515', name: 'Moniepoint MFB' },
+  { code: '999992', name: 'OPay (PayCom)' },
+  { code: '999991', name: 'PalmPay' },
+  { code: '214', name: 'First City Monument Bank (FCMB)' },
+  { code: '070', name: 'Fidelity Bank' },
+  { code: '232', name: 'Sterling Bank' },
+  { code: '032', name: 'Union Bank of Nigeria' },
+  { code: '035', name: 'Wema Bank (ALAT)' },
+  { code: '221', name: 'Stanbic IBTC Bank' },
+  { code: '050', name: 'Ecobank Nigeria' },
 ] as const;
 
 export const PAYMENT_PLATFORMS = [
@@ -178,10 +189,17 @@ export function CreatorCommunityForm({
   existingCommunity = null,
   onGoToDashboard,
 }: CreatorCommunityFormProps) {
+  const { data: gatewayStatus } = usePaymentGatewayStatus();
+  const { data: liveBanks } = useNigerianBanks();
+  const isPaidEnabled =
+    PAID_COMMUNITIES_ENABLED || Boolean(gatewayStatus?.paystackConfigured);
+  const bankList =
+    liveBanks && liveBanks.length > 0 ? liveBanks : NIGERIAN_BANKS;
+
   const [name, setName] = useState(initialData?.name || '');
   const [bio, setBio] = useState(initialData?.bio || '');
   const [category, setCategory] = useState<'free' | 'paid'>(
-    PAID_COMMUNITIES_ENABLED ? initialData?.category || 'paid' : 'free'
+    isPaidEnabled ? initialData?.category || 'free' : 'free'
   );
   const [selectedAvatar, setSelectedAvatar] = useState(
     initialData?.avatar || PRESET_AVATARS[0].src
@@ -225,7 +243,7 @@ export function CreatorCommunityForm({
     initialData?.paymentPlatforms || ['paystack', 'card', 'bank_transfer']
   );
   const [bankCode, setBankCode] = useState<string>(
-    initialData?.payoutAccount?.bankCode || 'zenith'
+    initialData?.payoutAccount?.bankCode || '057'
   );
   const [accountNumber, setAccountNumber] = useState<string>(
     initialData?.payoutAccount?.accountNumber || ''
@@ -233,6 +251,22 @@ export function CreatorCommunityForm({
   const [accountName, setAccountName] = useState<string>(
     initialData?.payoutAccount?.accountName || ''
   );
+
+  useEffect(() => {
+    if (category !== 'paid' || accountNumber.length !== 10 || !bankCode) return;
+    let cancelled = false;
+    communityService
+      .resolveBankAccount(accountNumber, bankCode)
+      .then((res) => {
+        if (!cancelled && res?.data?.verified && res.data.accountName) {
+          setAccountName(res.data.accountName);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [category, accountNumber, bankCode]);
 
   // Payment Links state
   const [paymentLinks] = useState({
@@ -347,7 +381,7 @@ export function CreatorCommunityForm({
   };
 
   const selectedBankName =
-    NIGERIAN_BANKS.find((b) => b.code === bankCode)?.name || 'Zenith Bank PLC';
+    bankList.find((b) => b.code === bankCode)?.name || 'Zenith Bank PLC';
 
   const buildFormData = (selectedCategory: 'free' | 'paid'): CreatorCommunityFormData => {
     const finalName = name.trim();
@@ -580,13 +614,13 @@ export function CreatorCommunityForm({
           {/* Paid Card */}
           <div
             onClick={() => {
-              if (PAID_COMMUNITIES_ENABLED) {
+              if (isPaidEnabled) {
                 setCategory('paid');
                 setFormError(null);
               }
             }}
             className={`px-5 py-6 border transition-all duration-200 flex flex-col items-center justify-between text-center rounded-[18px] ${
-              !PAID_COMMUNITIES_ENABLED
+              !isPaidEnabled
                 ? 'bg-[#202020] border-white/8'
                 : category === 'paid'
                 ? 'bg-[#222222] border-[#FFC533]/60 shadow-[0_0_0_1px_rgba(255,197,51,0.35)] cursor-pointer'
@@ -615,8 +649,13 @@ export function CreatorCommunityForm({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (PAID_COMMUNITIES_ENABLED) {
-                      handlePaidSubmit();
+                    if (isPaidEnabled) {
+                      if (category !== 'paid') {
+                        setCategory('paid');
+                        setFormError(null);
+                      } else {
+                        handlePaidSubmit();
+                      }
                     } else {
                       setFormError(
                         'Paid creator communities are launching soon. Tap "Select" on Free to create and launch your community right now!'
@@ -625,10 +664,10 @@ export function CreatorCommunityForm({
                   }}
                   className="inline-flex items-center justify-center bg-[#FFC533] hover:bg-[#e6b12d] text-black font-bold text-xs px-7 py-2 rounded-full transition-all active:scale-95 cursor-pointer"
                 >
-                  Pay
+                  {isPaidEnabled && category !== 'paid' ? 'Select' : 'Pay'}
                 </button>
               </div>
-              {!PAID_COMMUNITIES_ENABLED && (
+              {!isPaidEnabled && (
                 <span className="inline-flex items-center gap-1 text-[10px] text-zinc-400">
                   <Clock className="w-3 h-3 text-[#FFC533]" />
                   <span>Paid tier launching soon</span>
@@ -640,7 +679,7 @@ export function CreatorCommunityForm({
       </div>
 
       {/* ── Step 3: Cost Bracket (₦2,000 Base Plan Upward) + Payment Method & Bank Account ── */}
-      {PAID_COMMUNITIES_ENABLED && category === 'paid' && (
+      {isPaidEnabled && category === 'paid' && (
         <div className="mb-6 rounded-2xl bg-[#222222] border border-[#FFC533]/30 p-4 sm:p-5 space-y-6 animate-in fade-in duration-200">
           {/* Section A: Cost Bracket Selector (Base ₦2,000 upward) */}
           <div className="space-y-3">
@@ -859,7 +898,7 @@ export function CreatorCommunityForm({
                     onChange={(e) => setBankCode(e.target.value)}
                     className="w-full px-3 py-2.5 bg-[#222222] border border-white/10 rounded-xl text-xs font-semibold text-white focus:outline-none focus:border-[#FFC533]"
                   >
-                    {NIGERIAN_BANKS.map((bank) => (
+                    {bankList.map((bank) => (
                       <option key={bank.code} value={bank.code}>
                         {bank.name}
                       </option>

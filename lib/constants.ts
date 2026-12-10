@@ -144,7 +144,7 @@ export const TESTIMONIALS = [
   },
   {
     title: 'LocalBuka Empowered my decisions',
-    text: "When I'm unsure of what to eat, LocalBuka lets me see meals shared by other users and find good places, so I can make a decision.",
+    text: 'When I’m unsure of what to eat, LocalBuka lets me see meals shared by other users and find good places, so I can make a decision.',
     author: 'Yemisi',
     location: 'Ikeja',
     avatar: '/images/yemisi.webp',
@@ -158,7 +158,7 @@ export const TESTIMONIALS = [
   },
   {
     title: 'Established a community',
-    text: "I've been able to create a community where i don't only socialize with my members but make money doing what i always loved, sharing food ideas.",
+    text: 'I’ve been able to create a community where i don’t only socialize with my members but make money doing what i always loved, sharing food ideas.',
     author: 'Folakemi',
     location: 'Yaba',
     avatar: '/images/folakemi.webp',

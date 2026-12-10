@@ -24,6 +24,7 @@ import {
 import { CreatorCommunityCarousel } from "@/components/community/CreatorCommunityCarousel";
 import { CreatorPaymentPortal } from "@/components/community/CreatorPaymentPortal";
 import { CreatorCommunityApprovedCard } from "@/components/community/CreatorCommunityApprovedCard";
+import { CommunityInviteBar } from "@/components/community/CommunityInviteBar";
 import { CreatorCommunityChangesRequestedCard } from "@/components/community/CreatorCommunityChangesRequestedCard";
 import { CreatorCommunityRejectedCard } from "@/components/community/CreatorCommunityRejectedCard";
 import { CommunityMembershipsList } from "@/components/community/CommunityMembershipsList";
@@ -794,6 +795,13 @@ function CommunityPageContent() {
                     has been sent to the LocalBuka Admin team. Once an administrator reviews and approves your community, you&apos;ll receive a notification and your community will go live on Explore.
                   </p>
                 </div>
+                <div className="max-w-xl mx-auto text-left">
+                  <CommunityInviteBar
+                    communitySlug={latestCreatedCommunity?.slug}
+                    communityName={latestCreatedCommunity?.name || creatorData.name}
+                    variant="card"
+                  />
+                </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <button
                     type="button"
@@ -819,6 +827,7 @@ function CommunityPageContent() {
                 communityName={
                   latestCreatedCommunity?.name || creatorData.name || "Your Community"
                 }
+                communitySlug={latestCreatedCommunity?.slug}
                 liveSince="Today"
                 price={
                   (latestCreatedCommunity ? latestCreatedCommunity.isFree : creatorData.category === "free")

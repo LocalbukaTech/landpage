@@ -20,6 +20,7 @@ import {
   useInviteCommunityMember,
   useDeclineCommunityInvite,
 } from "@/lib/api/services/community.hooks";
+import { CommunityInviteBar } from "./CommunityInviteBar";
 
 type MemberStatusFilter =
   | "All"
@@ -155,14 +156,14 @@ export function MembersTab({
 
   // Debounce member search & modal search
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 250);
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 180);
     return () => clearTimeout(t);
   }, [searchQuery]);
 
   useEffect(() => {
     const t = setTimeout(
       () => setDebouncedInviteSearch(inviteSearch.trim()),
-      250
+      180
     );
     return () => clearTimeout(t);
   }, [inviteSearch]);
@@ -185,7 +186,7 @@ export function MembersTab({
     isFetching: isFetchingSuggestions,
     refetch: refetchSuggestions,
   } = useSuggestedInvites(communitySlug, {
-    limit: 6,
+    limit: debouncedSearch ? 20 : 6,
     q: debouncedSearch || undefined,
     seed: refreshSeed,
   });
@@ -196,7 +197,7 @@ export function MembersTab({
     isFetching: isSearchingModalUsers,
     refetch: refetchModalSuggestions,
   } = useSuggestedInvites(showInviteModal ? communitySlug : "", {
-    limit: 15,
+    limit: 20,
     q: debouncedInviteSearch || undefined,
     seed: refreshSeed,
   });
@@ -261,11 +262,16 @@ export function MembersTab({
 
   const filteredMembers = useMemo(() => {
     return members.filter((member) => {
-      const q = searchQuery.toLowerCase().trim();
+      const rawQ = searchQuery.toLowerCase().trim();
+      const cleanQ = rawQ.replace(/^@+/, "");
+      const spaceQ = cleanQ.replace(/[._-]+/g, " ");
+      const memberName = member.name.toLowerCase();
+      const memberHandle = member.username.toLowerCase().replace(/^@+/, "");
       const matchesSearch =
-        !q ||
-        member.name.toLowerCase().includes(q) ||
-        member.username.toLowerCase().includes(q);
+        !cleanQ ||
+        memberName.includes(cleanQ) ||
+        memberName.includes(spaceQ) ||
+        memberHandle.includes(cleanQ);
       const matchesStatus =
         statusFilter === "All" || member.status === statusFilter;
       return matchesSearch && matchesStatus;
@@ -436,13 +442,20 @@ export function MembersTab({
         </div>
       )}
 
+      {/* Shareable Community Invitation Link */}
+      <CommunityInviteBar
+        communitySlug={communitySlug}
+        communityName={communityName}
+        variant="card"
+      />
+
       {/* Search + Invite + Export Row */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
           <input
             type="text"
-            placeholder="Search members by name or @username..."
+            placeholder="Search members or find any @username on LocalBuka to invite..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full rounded-2xl border border-white/10 bg-[#1a1a1a] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-white/35 focus:border-[#f5c94d] focus:outline-none"
@@ -502,13 +515,17 @@ export function MembersTab({
             <span>Loading members...</span>
           </div>
         ) : filteredMembers.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <Users className="h-8 w-8 text-white/30 mx-auto" />
+          <div className="p-8 text-center space-y-2">
+            <Users className="h-7 w-7 text-white/30 mx-auto" />
             <p className="text-sm font-semibold text-white">
-              No matching members yet
+              {searchQuery.trim()
+                ? `No joined members match "${searchQuery.trim()}"`
+                : "No matching members yet"}
             </p>
             <p className="text-xs text-white/50">
-              Invite people below or share your community link to grow your members.
+              {searchQuery.trim()
+                ? "See matching registered LocalBuka accounts below to send them an invite."
+                : "Invite people below or share your community link above to grow your members."}
             </p>
           </div>
         ) : (
@@ -588,49 +605,72 @@ export function MembersTab({
         )}
       </div>
 
-      {/* Suggested People to Invite (Auto-rotates hourly + Manual Refresh) */}
-      <div className="rounded-2xl border border-white/8 bg-[#18181a] p-5 space-y-4">
+      {/* Platform User Search Results / Suggested People to Invite */}
+      <div
+        className={cn(
+          "rounded-2xl border p-5 space-y-4 transition-colors",
+          searchQuery.trim()
+            ? "border-[#f5c94d]/35 bg-[#1b1b1e]"
+            : "border-white/8 bg-[#18181a]"
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-white">
-              Suggested People to Invite
+              {searchQuery.trim()
+                ? `Registered LocalBuka Users Matching "${searchQuery.trim()}"`
+                : "Suggested People to Invite"}
             </h3>
             <p className="text-[11px] text-white/45 mt-0.5">
-              Updates every hour
-              {countdownLabel ? ` · ${countdownLabel}` : ""}
-              {typeof suggestedData?.totalAvailable === "number" &&
-              suggestedData.totalAvailable > 0
-                ? ` · ${suggestedData.totalAvailable} people available`
-                : ""}
+              {searchQuery.trim() ? (
+                "Tap Invite to send a community invitation straight to their Notifications"
+              ) : (
+                <>
+                  Updates every hour
+                  {countdownLabel ? ` · ${countdownLabel}` : ""}
+                  {typeof suggestedData?.totalAvailable === "number" &&
+                  suggestedData.totalAvailable > 0
+                    ? ` · ${suggestedData.totalAvailable} people available`
+                    : ""}
+                </>
+              )}
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={isFetchingSuggestions}
-            onClick={handleManualRefresh}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#232326] px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
-            title="Load a new batch of suggested people"
-          >
-            <RefreshCw
-              className={cn(
-                "h-3.5 w-3.5",
-                isFetchingSuggestions && "animate-spin text-[#f5c94d]"
-              )}
-            />
-            <span>Refresh</span>
-          </button>
+          {!searchQuery.trim() && (
+            <button
+              type="button"
+              disabled={isFetchingSuggestions}
+              onClick={handleManualRefresh}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#232326] px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              title="Load a new batch of suggested people"
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isFetchingSuggestions && "animate-spin text-[#f5c94d]"
+                )}
+              />
+              <span>Refresh</span>
+            </button>
+          )}
         </div>
 
-        {isLoadingSuggestions ? (
+        {isLoadingSuggestions ||
+        isFetchingSuggestions ||
+        searchQuery.trim() !== debouncedSearch ? (
           <div className="flex items-center justify-center py-6 gap-2 text-xs text-white/50">
             <Loader2 className="h-4 w-4 animate-spin text-[#f5c94d]" />
-            <span>Loading people to invite...</span>
+            <span>
+              {searchQuery.trim()
+                ? `Searching LocalBuka for "${searchQuery.trim()}"...`
+                : "Loading people to invite..."}
+            </span>
           </div>
         ) : suggestedUsers.length === 0 ? (
           <p className="text-xs text-white/45">
             {debouncedSearch
-              ? `No unjoined users match "${debouncedSearch}".`
+              ? `No unjoined registered accounts found matching "${debouncedSearch}". You can also share your invite link above.`
               : "No more unjoined users available to suggest right now."}
           </p>
         ) : (
@@ -717,10 +757,11 @@ export function MembersTab({
             </div>
 
             <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
-              {isSearchingModalUsers ? (
+              {isSearchingModalUsers ||
+              inviteSearch.trim() !== debouncedInviteSearch ? (
                 <div className="flex items-center justify-center py-8 text-xs text-white/50 gap-2">
                   <Loader2 className="h-4 w-4 animate-spin text-[#f5c94d]" />
-                  <span>Searching users...</span>
+                  <span>Searching registered users...</span>
                 </div>
               ) : modalUsers.length === 0 ? (
                 <p className="py-6 text-center text-xs text-white/50">

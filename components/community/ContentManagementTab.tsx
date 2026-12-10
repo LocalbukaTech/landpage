@@ -30,6 +30,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { CommunityPost } from "./types";
+import { StructuredPostContent } from "./CommunityPostFormatting";
 import {
   useCreateCommunityPost,
   useUpdateCommunityPost,
@@ -556,14 +557,17 @@ export function ContentManagementTab({
     }
 
     const nextId = nextPostIdRef.current++;
+    const bodyText = caption.trim() || "Cooked some good food tonight!";
+    const lowerBody = bodyText.toLowerCase();
     const formattedTags = [
-      ...tags.map((t) => (t.startsWith("@") ? t : `@${t}`)),
-      ...hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)),
+      ...tags
+        .map((t) => (t.startsWith("@") ? t : `@${t}`))
+        .filter((t) => !lowerBody.includes(t.toLowerCase())),
+      ...hashtags
+        .map((h) => (h.startsWith("#") ? h : `#${h}`))
+        .filter((h) => !lowerBody.includes(h.toLowerCase())),
     ].join(" ");
-    const fullCaption =
-      [caption.trim() || "Cooked some good food tonight!", formattedTags]
-        .filter(Boolean)
-        .join(" ");
+    const fullCaption = [bodyText, formattedTags].filter(Boolean).join("\n\n");
 
     const mediaToUse = uploadedMedia || "";
     const fileToUpload = selectedFile;
@@ -1660,32 +1664,12 @@ export function ContentManagementTab({
                   </div>
                 </div>
 
-                {/* Caption with highlighted @tags and #hashtags */}
-                <p className="text-sm md:text-[15px] text-white/90 leading-relaxed">
-                  {post.caption.split(/(\s+)/).map((part, idx) => {
-                    if (/^@[a-zA-Z0-9_.-]+/.test(part)) {
-                      return (
-                        <span
-                          key={idx}
-                          className="text-[#f5c94d] font-semibold cursor-pointer hover:underline"
-                        >
-                          {part}
-                        </span>
-                      );
-                    }
-                    if (/^#[a-zA-Z0-9_]+/.test(part)) {
-                      return (
-                        <span
-                          key={idx}
-                          className="text-[#74e3a4] font-medium cursor-pointer hover:underline"
-                        >
-                          {part}
-                        </span>
-                      );
-                    }
-                    return <span key={idx}>{part}</span>;
-                  })}
-                </p>
+                {/* Structured Caption, Tagged Accounts & Hashtags */}
+                <StructuredPostContent
+                  text={post.caption}
+                  tags={post.tags}
+                  hashtags={post.hashtags}
+                />
 
                 {/* Media Image/Video Container with `...` Menu */}
                 <div className="relative rounded-[22px] overflow-hidden bg-[#181818] shadow-lg">

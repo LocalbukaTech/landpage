@@ -645,24 +645,198 @@ export const communityService = {
     >(`/community/${idOrSlug}/members`);
   },
 
-  /** GET /community/:idOrSlug/suggested-invites — Hourly-rotating real unjoined users */
-  getSuggestedInvites: (
+  /** GET /community/:idOrSlug/suggested-invites — Hourly-rotating real unjoined users + resilient username search */
+  getSuggestedInvites: async (
     idOrSlug: string,
     params?: { limit?: number; q?: string; seed?: number },
-  ) => {
-    return api.get<
-      ApiResponse<{
-        items: Array<{
-          id: string;
-          name: string;
-          username: string;
-          avatar: string | null;
-        }>;
-        totalAvailable: number;
-        rotationIntervalMinutes: number;
-        nextRefreshAt: string;
-      }>
-    >(`/community/${idOrSlug}/suggested-invites`, { params });
+  ): Promise<
+    ApiResponse<{
+      items: Array<{
+        id: string;
+        name: string;
+        username: string;
+        avatar: string | null;
+      }>;
+      totalAvailable: number;
+      rotationIntervalMinutes: number;
+      nextRefreshAt: string;
+    }>
+  > => {
+    const rawQ = (params?.q || '').trim();
+    const cleanQ = rawQ.replace(/^@+/, '').trim();
+
+    if (!cleanQ) {
+      return api.get<
+        ApiResponse<{
+          items: Array<{
+            id: string;
+            name: string;
+            username: string;
+            avatar: string | null;
+          }>;
+          totalAvailable: number;
+          rotationIntervalMinutes: number;
+          nextRefreshAt: string;
+        }>
+      >(`/community/${idOrSlug}/suggested-invites`, { params });
+    }
+
+    const desiredLimit = Math.max(params?.limit || 15, 20);
+    const spaceQ = cleanQ.replace(/[._-]+/g, ' ').trim();
+    const compactQ = cleanQ.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const firstToken = spaceQ.split(/\s+/)[0] || cleanQ;
+
+    const formatCandidate = (u: {
+      id: string;
+      name?: string;
+      fullName?: string;
+      username?: string | null;
+      avatar?: string | null;
+    }) => {
+      const cleanName = (
+        u.name ||
+        u.fullName ||
+        (u.username || '').replace(/^@/, '') ||
+        'LocalBuka User'
+      ).trim();
+      const rawHandle = (u.username || cleanName)
+        .toLowerCase()
+        .replace(/^@/, '')
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+      return {
+        id: u.id,
+        name: cleanName,
+        username: `@${rawHandle || 'member'}`,
+        avatar: u.avatar || null,
+      };
+    };
+
+    const requests: Array<Promise<any>> = [
+      api.get(`/community/${idOrSlug}/suggested-invites`, {
+        params: { ...params, q: cleanQ, limit: desiredLimit },
+      }),
+      api.get('/search', {
+        params: { q: cleanQ, type: 'users' },
+      }),
+    ];
+
+    if (spaceQ && spaceQ.toLowerCase() !== cleanQ.toLowerCase()) {
+      requests.push(
+        api.get(`/community/${idOrSlug}/suggested-invites`, {
+          params: { ...params, q: spaceQ, limit: desiredLimit },
+        }),
+      );
+      requests.push(
+        api.get('/search', {
+          params: { q: spaceQ, type: 'users' },
+        }),
+      );
+    } else if (firstToken && firstToken.toLowerCase() !== cleanQ.toLowerCase()) {
+      requests.push(
+        api.get('/search', {
+          params: { q: firstToken, type: 'users' },
+        }),
+      );
+    }
+
+    const settled = await Promise.allSettled(requests);
+    const primaryRes =
+      settled[0].status === 'fulfilled' ? settled[0].value : null;
+    const primaryPayload =
+      primaryRes?.data?.items !== undefined
+        ? primaryRes.data
+        : primaryRes?.data?.data ?? primaryRes ?? null;
+
+    const mergedMap = new Map<
+      string,
+      { id: string; name: string; username: string; avatar: string | null }
+    >();
+
+    for (const res of settled) {
+      if (res.status !== 'fulfilled') continue;
+      const raw = res.value;
+      const body =
+        raw?.data?.items !== undefined || raw?.data?.users !== undefined || Array.isArray(raw?.data)
+          ? raw.data
+          : raw?.data?.data ?? raw;
+      if (!body) continue;
+
+      const list = Array.isArray(body?.items)
+        ? body.items
+        : Array.isArray(body?.users)
+        ? body.users
+        : Array.isArray(body)
+        ? body
+        : [];
+
+      for (const rawUser of list) {
+        if (!rawUser?.id) continue;
+        const formatted = formatCandidate(rawUser);
+        if (!mergedMap.has(formatted.id)) {
+          mergedMap.set(formatted.id, formatted);
+        }
+      }
+    }
+
+    const lowerClean = cleanQ.toLowerCase();
+    const lowerSpace = spaceQ.toLowerCase();
+
+    const matchesQuery = (item: { name: string; username: string }) => {
+      const handle = item.username.toLowerCase().replace(/^@/, '');
+      const nameLower = item.name.toLowerCase();
+      const compactName = nameLower.replace(/[^a-z0-9]/g, '');
+      const compactHandle = handle.replace(/[^a-z0-9]/g, '');
+      return (
+        handle.includes(lowerClean) ||
+        nameLower.includes(lowerClean) ||
+        (lowerSpace.length > 0 && nameLower.includes(lowerSpace)) ||
+        (compactQ.length > 0 &&
+          (compactName.includes(compactQ) || compactHandle.includes(compactQ)))
+      );
+    };
+
+    const rankItem = (item: { name: string; username: string }): number => {
+      const handle = item.username.toLowerCase().replace(/^@/, '');
+      const nameLower = item.name.toLowerCase();
+      if (handle === lowerClean || nameLower === lowerClean || nameLower === lowerSpace) {
+        return 0;
+      }
+      if (handle.startsWith(lowerClean) || nameLower.startsWith(lowerClean) || nameLower.startsWith(lowerSpace)) {
+        return 1;
+      }
+      return 2;
+    };
+
+    // Keep all server-matched items from suggested-invites (e.g. email local-part matches),
+    // and filter broader /search token fallbacks so results stay accurate
+    const serverInviteIds = new Set<string>(
+      Array.isArray(primaryPayload?.items)
+        ? primaryPayload.items.map((i: any) => i?.id).filter(Boolean)
+        : [],
+    );
+
+    const mergedItems = Array.from(mergedMap.values())
+      .filter((item) => serverInviteIds.has(item.id) || matchesQuery(item))
+      .sort((a, b) => rankItem(a) - rankItem(b))
+      .slice(0, desiredLimit);
+
+    return {
+      success: true,
+      data: {
+        items: mergedItems,
+        totalAvailable: Math.max(
+          mergedItems.length,
+          Number(primaryPayload?.totalAvailable || 0),
+        ),
+        rotationIntervalMinutes:
+          Number(primaryPayload?.rotationIntervalMinutes) || 60,
+        nextRefreshAt:
+          primaryPayload?.nextRefreshAt ||
+          new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      },
+    };
   },
 
   /** POST /community/:idOrSlug/invite — Send pending invitation to a real user */

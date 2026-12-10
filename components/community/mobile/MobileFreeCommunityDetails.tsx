@@ -3,6 +3,11 @@
 import Image from "next/image";
 import { ArrowLeft, BookOpen, MessageCircle, Video } from "lucide-react";
 import { MobileCommunityItem } from "./types";
+import { CommunityInviteBar } from "../CommunityInviteBar";
+import {
+  CommunityMediaPreview,
+  parseStructuredPostContent,
+} from "../CommunityPostFormatting";
 
 interface MobileFreeCommunityDetailsProps {
   community: MobileCommunityItem;
@@ -40,7 +45,7 @@ export function MobileFreeCommunityDetails({
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/30 to-transparent" />
 
-        {/* Back button overlaid on image */}
+        {/* Back button + Share Invite Link overlaid on image */}
         <button
           type="button"
           onClick={onBack}
@@ -49,6 +54,13 @@ export function MobileFreeCommunityDetails({
         >
           <ArrowLeft size={20} />
         </button>
+        <div className="absolute top-3 right-3 z-10 rounded-full bg-black/55 backdrop-blur-sm p-0.5">
+          <CommunityInviteBar
+            communitySlug={community.id}
+            communityName={community.name}
+            variant="pill"
+          />
+        </div>
       </div>
 
       {/* Main Body */}
@@ -76,7 +88,7 @@ export function MobileFreeCommunityDetails({
         </div>
 
         {/* Big Yellow CTA Button: + Join Community */}
-        <div>
+        <div className="space-y-3">
           <button
             type="button"
             onClick={onJoin}
@@ -84,6 +96,11 @@ export function MobileFreeCommunityDetails({
           >
             + Join Community
           </button>
+          <CommunityInviteBar
+            communitySlug={community.id}
+            communityName={community.name}
+            variant="compact"
+          />
         </div>
 
         {/* What members share card */}
@@ -130,33 +147,46 @@ export function MobileFreeCommunityDetails({
                       "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=400&q=80",
                   },
                 ]
-            ).map((post) => (
-              <div
-                key={post.id}
-                onClick={() => (onSelectPost ? onSelectPost(post.id) : onJoin())}
-                className="group relative w-32 h-24 rounded-xl overflow-hidden border border-white/10 bg-zinc-800 shrink-0 cursor-pointer active:scale-95 transition-all"
-              >
-                {post.image ? (
-                  <Image
-                    src={post.image}
-                    alt={post.title || "Recent post"}
-                    fill
-                    unoptimized
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    sizes="150px"
-                  />
-                ) : (
-                  <div className="w-full h-full p-2.5 flex flex-col justify-between bg-[#1e1e1e]">
-                    <p className="text-[11px] text-zinc-200 line-clamp-3 leading-snug">
-                      {post.title}
-                    </p>
-                    <span className="text-[10px] font-semibold text-[#fbbe15]">
-                      View →
-                    </span>
-                  </div>
-                )}
-              </div>
-            ))}
+            ).map((post) => {
+              const cleanSummary = parseStructuredPostContent(
+                post.title
+              ).previewSummary;
+              return (
+                <div
+                  key={post.id}
+                  onClick={() =>
+                    onSelectPost ? onSelectPost(post.id) : onJoin()
+                  }
+                  className="group relative w-36 h-28 rounded-xl overflow-hidden border border-white/10 bg-[#1c1c1e] shrink-0 cursor-pointer active:scale-95 transition-all flex flex-col"
+                >
+                  {post.image ? (
+                    <>
+                      <div className="relative h-20 w-full shrink-0">
+                        <CommunityMediaPreview
+                          src={post.image}
+                          fallbackText={cleanSummary}
+                          sizes="150px"
+                        />
+                      </div>
+                      <div className="px-2 py-1 flex-1 flex items-center bg-[#18181b]">
+                        <p className="text-[10px] text-zinc-200 truncate w-full">
+                          {cleanSummary}
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="w-full h-full p-2.5 flex flex-col justify-between bg-[#1e1e1e]">
+                      <p className="text-[11px] text-zinc-200 line-clamp-3 leading-snug">
+                        {cleanSummary}
+                      </p>
+                      <span className="text-[10px] font-semibold text-[#fbbe15]">
+                        View →
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

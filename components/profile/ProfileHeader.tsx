@@ -4,11 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {useState, useMemo, useEffect, useRef} from 'react';
 import {useGeolocation} from '@/hooks/useGeolocation';
-import {Settings, Loader2, Camera, X, MoreVertical, Ban, Flag} from 'lucide-react';
+import {Settings, Loader2, Camera, X, MoreVertical, Ban, Flag, Pencil} from 'lucide-react';
 import SocialModal from '../social/SocialModal';
 import {IoMdShareAlt} from 'react-icons/io';
 import {ShareDrawer} from '../video/ShareDrawer';
-import {usePathname, useRouter} from 'next/navigation';
+import {usePathname} from 'next/navigation';
 import {useRequireAuth} from '@/hooks/useRequireAuth';
 import {useAuth} from '@/context/AuthContext';
 import {useMe, useUpdateMe} from '@/lib/api/services/auth.hooks';
@@ -55,7 +55,6 @@ export function ProfileHeader({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const route = usePathname();
-  const router = useRouter();
   const {requireAuth} = useRequireAuth();
 
   // Auth & Mutations
@@ -66,6 +65,19 @@ export function ProfileHeader({
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
+  const editDialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOutsideEditRef = useRef(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [editCropSrc, setEditCropSrc] = useState<string | null>(null);
+  const [editAvatarBlob, setEditAvatarBlob] = useState<Blob | null>(null);
+  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({
+    fullName: '',
+    username: '',
+    bio: '',
+    location: '',
+  });
   const updateMeMutation = useUpdateMe();
   const {updateUser} = useAuth();
   const {toast} = useToast();
@@ -200,6 +212,102 @@ export function ProfileHeader({
     : null;
 
   const displayBio = apiUser?.bio || 'No bio yet.';
+
+  const openEditProfileModal = () => {
+    setEditForm({
+      fullName: apiUser?.fullName || displayName || '',
+      username: (apiUser?.username || '').replace(/^@/, ''),
+      bio: apiUser?.bio || '',
+      location: apiUser?.location || displayLocation || '',
+    });
+    setEditAvatarBlob(null);
+    setEditAvatarPreview(null);
+    setEditCropSrc(null);
+    setIsEditProfileOpen(true);
+    requestAnimationFrame(() => {
+      const dialog = editDialogRef.current;
+      if (dialog && !dialog.open) {
+        dialog.showModal();
+      }
+    });
+  };
+
+  const closeEditProfileModal = () => {
+    const dialog = editDialogRef.current;
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+    setIsEditProfileOpen(false);
+    setEditCropSrc(null);
+  };
+
+  const handleEditAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      if (ev.target?.result) {
+        setEditCropSrc(ev.target.result as string);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleEditCropConfirm = (blob: Blob) => {
+    setEditCropSrc(null);
+    setEditAvatarBlob(blob);
+    setEditAvatarPreview(URL.createObjectURL(blob));
+  };
+
+  const handleSaveEditProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanUsername = editForm.username.trim().replace(/^@/, '');
+    const cleanFullName = editForm.fullName.trim();
+    const cleanBio = editForm.bio.trim();
+    const cleanLocation = editForm.location.trim();
+
+    let payload: FormData | Record<string, string>;
+    if (editAvatarBlob) {
+      payload = new FormData();
+      payload.append('fullName', cleanFullName);
+      payload.append('bio', cleanBio);
+      payload.append('location', cleanLocation);
+      if (cleanUsername) payload.append('username', cleanUsername);
+      payload.append('avatar', editAvatarBlob, 'avatar.png');
+    } else {
+      payload = {
+        fullName: cleanFullName,
+        bio: cleanBio,
+        location: cleanLocation,
+      };
+      if (cleanUsername) payload.username = cleanUsername;
+    }
+
+    updateMeMutation.mutate(payload as any, {
+      onSuccess: (response: any) => {
+        const updatedUser = response?.data?.data || response?.data;
+        if (updatedUser) {
+          updateUser(updatedUser);
+        }
+        toast({
+          title: 'Profile Updated',
+          description: 'Your bio and profile details have been saved.',
+          variant: 'success',
+        });
+        closeEditProfileModal();
+      },
+      onError: (err: any) => {
+        toast({
+          title: 'Update Failed',
+          description:
+            err?.response?.data?.message ||
+            'Unable to update profile. Please try again.',
+          variant: 'destructive',
+        });
+      },
+    });
+  };
 
   // Extract post count with multiple fallbacks
   const displayPosts = useMemo(() => {
@@ -493,13 +601,22 @@ export function ProfileHeader({
               </button>
             )
           ) : (
-            <button
-              onClick={() => {
-                router.push('/settings');
-              }}
-              className={`mt-2 px-4 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer border-none bg-[#FBBE15] text-[#1a1a1a] hover:bg-[#e5ab13]`}>
-              Edit
-            </button>
+            <div className='flex flex-wrap items-center gap-2 mt-2'>
+              <button
+                type='button'
+                onClick={openEditProfileModal}
+                className='inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer border-none bg-[#FBBE15] text-[#1a1a1a] hover:bg-[#e5ab13] shadow-sm'>
+                <Pencil size={13} />
+                <span>Edit Profile</span>
+              </button>
+              <button
+                type='button'
+                onClick={handleAvatarClick}
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer border border-white/15 bg-white/5 text-white hover:bg-white/10'>
+                <Camera size={13} className='text-[#FBBE15]' />
+                <span>Change Photo</span>
+              </button>
+            </div>
           )}
 
           {/* Stats */}
@@ -537,9 +654,248 @@ export function ProfileHeader({
           </div>
 
           {/* Bio */}
-          <p className='text-sm text-zinc-400 mt-2'>{displayBio}</p>
+          {!isOtherProfile && !apiUser?.bio ? (
+            <button
+              type='button'
+              onClick={openEditProfileModal}
+              className='mt-2 inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-[#FBBE15] transition-colors bg-transparent border-none p-0 cursor-pointer text-left'>
+              <span>No bio yet ·</span>
+              <span className='text-[#FBBE15] font-medium underline underline-offset-2'>
+                Add bio
+              </span>
+            </button>
+          ) : (
+            <p className='text-sm text-zinc-300 mt-2 whitespace-pre-line leading-relaxed'>
+              {displayBio}
+            </p>
+          )}
         </div>
       </div>
+
+      {/* Direct Edit Profile Native Modal Dialog */}
+      <dialog
+        ref={editDialogRef}
+        aria-labelledby='edit-profile-dialog-title'
+        {...({closedby: 'any'} as any)}
+        onClose={() => {
+          if (editDialogRef.current) editDialogRef.current.returnValue = '';
+          setIsEditProfileOpen(false);
+          setEditCropSrc(null);
+        }}
+        onPointerDown={(e) => {
+          const dlg = editDialogRef.current;
+          if (!dlg || editCropSrc) return;
+          const r = dlg.getBoundingClientRect();
+          pressedOutsideEditRef.current =
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom;
+        }}
+        onPointerUp={(e) => {
+          const dlg = editDialogRef.current;
+          if (!dlg || editCropSrc) return;
+          const r = dlg.getBoundingClientRect();
+          const releasedOutside =
+            e.clientX < r.left ||
+            e.clientX > r.right ||
+            e.clientY < r.top ||
+            e.clientY > r.bottom;
+          if (pressedOutsideEditRef.current && releasedOutside) {
+            closeEditProfileModal();
+          }
+          pressedOutsideEditRef.current = false;
+        }}
+        className='m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-white/15 bg-[#18181b] p-0 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm [overscroll-behavior:contain]'>
+        {isEditProfileOpen && (
+          <div className='p-5 sm:p-6 space-y-5'>
+            <div className='flex items-center justify-between border-b border-white/10 pb-3.5'>
+              <div>
+                <h1 id='edit-profile-dialog-title' className='text-base sm:text-lg font-bold text-white'>
+                  Edit Profile
+                </h1>
+                <p className='text-xs text-zinc-400 mt-0.5'>
+                  Update your profile picture, bio, and display info
+                </p>
+              </div>
+              <button
+                type='button'
+                onClick={closeEditProfileModal}
+                aria-label='Close Edit Profile'
+                className='rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors bg-transparent border-none cursor-pointer'>
+                <X className='w-5 h-5' />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditProfile} className='space-y-4'>
+              {/* Profile Photo Picker */}
+              <div className='flex items-center gap-4'>
+                <div
+                  onClick={() => editFileInputRef.current?.click()}
+                  className='relative w-18 h-18 rounded-full overflow-hidden border-2 border-[#FBBE15] bg-zinc-800 shrink-0 cursor-pointer group'>
+                  <Image
+                    src={editAvatarPreview || displayAvatar}
+                    alt={displayName || 'Profile'}
+                    fill
+                    unoptimized
+                    className='object-cover'
+                    sizes='72px'
+                  />
+                  <div className='absolute inset-0 bg-black/45 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity'>
+                    <Camera className='w-5 h-5 text-white' />
+                  </div>
+                </div>
+                <div className='space-y-1'>
+                  <button
+                    type='button'
+                    onClick={() => editFileInputRef.current?.click()}
+                    className='inline-flex items-center gap-1.5 rounded-lg bg-[#FBBE15]/15 border border-[#FBBE15]/40 px-3 py-1.5 text-xs font-bold text-[#FBBE15] hover:bg-[#FBBE15] hover:text-black transition-colors cursor-pointer'>
+                    <Camera size={13} />
+                    <span>Upload New Photo</span>
+                  </button>
+                  <p className='text-[11px] text-zinc-400'>
+                    JPG, PNG, or WebP · Tap to crop &amp; preview
+                  </p>
+                </div>
+                <input
+                  ref={editFileInputRef}
+                  type='file'
+                  accept='image/*'
+                  onChange={handleEditAvatarFileChange}
+                  className='hidden'
+                />
+              </div>
+
+              {/* Full Name */}
+              <div className='space-y-1.5'>
+                <label htmlFor='edit-profile-fullname' className='block text-xs font-semibold text-zinc-300'>
+                  Display Name
+                </label>
+                <input
+                  id='edit-profile-fullname'
+                  type='text'
+                  value={editForm.fullName}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({...prev, fullName: e.target.value}))
+                  }
+                  placeholder='Your full name'
+                  required
+                  className='w-full rounded-xl border border-white/10 bg-[#232326] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#FBBE15] focus:outline-none'
+                />
+              </div>
+
+              {/* Username */}
+              <div className='space-y-1.5'>
+                <label htmlFor='edit-profile-username' className='block text-xs font-semibold text-zinc-300'>
+                  Username
+                </label>
+                <div className='relative'>
+                  <span className='absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-zinc-400 select-none'>
+                    @
+                  </span>
+                  <input
+                    id='edit-profile-username'
+                    type='text'
+                    value={editForm.username}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        username: e.target.value.replace(/^@/, '').replace(/\s+/g, '_'),
+                      }))
+                    }
+                    placeholder='username'
+                    className='w-full rounded-xl border border-white/10 bg-[#232326] pl-8 pr-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#FBBE15] focus:outline-none'
+                  />
+                </div>
+              </div>
+
+              {/* Bio */}
+              <div className='space-y-1.5'>
+                <div className='flex items-center justify-between'>
+                  <label htmlFor='edit-profile-bio' className='block text-xs font-semibold text-zinc-300'>
+                    Bio
+                  </label>
+                  <span className='text-[11px] text-zinc-500'>
+                    {editForm.bio.length}/300
+                  </span>
+                </div>
+                <textarea
+                  id='edit-profile-bio'
+                  rows={3}
+                  maxLength={300}
+                  autoFocus
+                  value={editForm.bio}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      bio: e.target.value.slice(0, 300),
+                    }))
+                  }
+                  placeholder='Tell people about your favorite dishes, spots, or food story...'
+                  className='w-full rounded-xl border border-white/10 bg-[#232326] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#FBBE15] focus:outline-none resize-none'
+                />
+              </div>
+
+              {/* Location */}
+              <div className='space-y-1.5'>
+                <label htmlFor='edit-profile-location' className='block text-xs font-semibold text-zinc-300'>
+                  Location
+                </label>
+                <input
+                  id='edit-profile-location'
+                  type='text'
+                  maxLength={100}
+                  value={editForm.location}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({...prev, location: e.target.value}))
+                  }
+                  placeholder='e.g. Lagos, Nigeria'
+                  className='w-full rounded-xl border border-white/10 bg-[#232326] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-[#FBBE15] focus:outline-none'
+                />
+              </div>
+
+              {/* Actions */}
+              <div className='flex items-center justify-between gap-3 pt-2 border-t border-white/10'>
+                <Link
+                  href='/settings'
+                  onClick={closeEditProfileModal}
+                  className='text-xs font-medium text-zinc-400 hover:text-[#FBBE15] transition-colors'>
+                  Account &amp; security settings →
+                </Link>
+                <div className='flex items-center gap-2'>
+                  <button
+                    type='button'
+                    onClick={closeEditProfileModal}
+                    className='rounded-xl bg-white/8 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/15 transition-colors border-none cursor-pointer'>
+                    Cancel
+                  </button>
+                  <button
+                    type='submit'
+                    disabled={updateMeMutation.isPending}
+                    className='inline-flex items-center gap-1.5 rounded-xl bg-[#FBBE15] px-4 py-2 text-xs font-bold text-[#141414] hover:bg-[#e5ab13] disabled:opacity-50 transition-colors border-none cursor-pointer'>
+                    {updateMeMutation.isPending ? (
+                      <>
+                        <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <span>Save Profile</span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {editCropSrc && (
+              <AvatarCropModal
+                imageSrc={editCropSrc}
+                onConfirm={handleEditCropConfirm}
+                onCancel={() => setEditCropSrc(null)}
+              />
+            )}
+          </div>
+        )}
+      </dialog>
       {cropSrc && (
         <AvatarCropModal
           imageSrc={cropSrc}

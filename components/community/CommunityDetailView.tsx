@@ -1,19 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Lock,
-  Check,
-  Share2,
-  Utensils,
-  MessageSquare,
-  Image as ImageIcon,
-} from "lucide-react";
+import { Lock, Check, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
 import { BackCircleButton } from "@/components/ui/BackCircleButton";
 import { MembersOnlyModal } from "@/components/community/MembersOnlyModal";
+import { CommunityInviteBar } from "@/components/community/CommunityInviteBar";
+import {
+  CommunityMediaPreview,
+  parseStructuredPostContent,
+} from "@/components/community/CommunityPostFormatting";
 import {
   useJoinCommunity,
   useLeaveCommunity,
@@ -58,9 +58,15 @@ export function CommunityDetailView({
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { isAuthenticated, openAuthModal } = useAuth();
   const [isJoined, setIsJoined] = useState(isMember);
+  const autoJoinAttemptedRef = useRef(false);
   const joinMutation = useJoinCommunity();
   const leaveMutation = useLeaveCommunity();
+
+  const isInviteLink =
+    searchParams?.get("invite") === "1" ||
+    searchParams?.get("invited") === "true";
 
   useEffect(() => {
     setIsJoined(isMember);
@@ -104,29 +110,103 @@ export function CommunityDetailView({
   };
 
   const handleToggleJoin = () => {
+    if (!isJoined && !isAuthenticated) {
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("localbuka_pending_community_join", id);
+        } catch {
+          // ignore
+        }
+      }
+      toast({
+        title: "Sign in or create an account to join",
+        description: `Once you sign in or register, you'll automatically join ${name}.`,
+      });
+      openAuthModal();
+      return;
+    }
+
     const nextState = !isJoined;
     setIsJoined(nextState);
     if (nextState) {
       joinMutation.mutate(id, {
-        onSettled: () => {
+        onSuccess: () => {
+          if (typeof window !== "undefined") {
+            try {
+              window.localStorage.removeItem("localbuka_pending_community_join");
+            } catch {
+              // ignore
+            }
+          }
           toast({
             title: "Joined community!",
             description: "Welcome! You now have access to all posts.",
           });
           router.push(`/community/${id}/feed`);
         },
+        onError: (err: any) => {
+          setIsJoined(false);
+          toast({
+            title: "Could not join community",
+            description:
+              err?.response?.data?.message ||
+              "Please sign in and try joining again.",
+            variant: "destructive",
+          });
+        },
       });
     } else {
       leaveMutation.mutate(id, {
-        onSettled: () => {
+        onSuccess: () => {
           toast({
             title: "Left community",
             description: "You have left this community.",
           });
         },
+        onError: () => {
+          setIsJoined(true);
+        },
       });
     }
   };
+
+  useEffect(() => {
+    if (!isAuthenticated || isJoined || !isFree || autoJoinAttemptedRef.current) {
+      return;
+    }
+    let pendingId: string | null = null;
+    if (typeof window !== "undefined") {
+      try {
+        pendingId = window.localStorage.getItem(
+          "localbuka_pending_community_join"
+        );
+      } catch {
+        // ignore
+      }
+    }
+    const wantsAutoJoin =
+      searchParams?.get("autoJoin") === "1" || pendingId === id;
+    if (!wantsAutoJoin) return;
+
+    autoJoinAttemptedRef.current = true;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem("localbuka_pending_community_join");
+      } catch {
+        // ignore
+      }
+    }
+    joinMutation.mutate(id, {
+      onSuccess: () => {
+        setIsJoined(true);
+        toast({
+          title: `Welcome to ${name}!`,
+          description: "You've joined the community via your invitation link.",
+        });
+        router.push(`/community/${id}/feed`);
+      },
+    });
+  }, [isAuthenticated, isJoined, isFree, id, name, searchParams, joinMutation, router, toast]);
 
   return (
     <div className="w-full shrink-0 max-w-[1117px] mx-auto text-white space-y-6 pb-28 md:pb-12 overflow-x-clip">
@@ -142,8 +222,15 @@ export function CommunityDetailView({
         />
 
         {/* Top Floating Controls */}
-        <div className="absolute top-3 sm:top-5 left-3 sm:left-5 z-10">
+        <div className="absolute top-3 sm:top-5 left-3 sm:left-5 right-3 sm:right-5 z-10 flex items-center justify-between gap-2">
           <BackCircleButton onClick={handleBack} size={32} color="#FFFFFF" />
+          <div className="rounded-full bg-black/55 backdrop-blur-md p-1">
+            <CommunityInviteBar
+              communitySlug={id}
+              communityName={name}
+              variant="pill"
+            />
+          </div>
         </div>
       </div>
 
@@ -161,10 +248,34 @@ export function CommunityDetailView({
       </div>
 
       {/* ── 3. Main Community Info & Subscription Card Grid ── */}
-      <div className="px-2 sm:px-4">
+      <div className="px-2 sm:px-4 space-y-5">
+        {isInviteLink && !isJoined && (
+          <div className="rounded-2xl border border-[#FFC533]/35 bg-[#FFC533]/10 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Sparkles className="w-5 h-5 text-[#FFC533] shrink-0 mt-0.5 sm:mt-0" />
+              <p className="text-xs sm:text-sm text-zinc-100">
+                You&apos;ve been invited to join{" "}
+                <strong className="text-[#FFC533]">{name}</strong> on LocalBuka!
+                {!isAuthenticated &&
+                  " New to LocalBuka? Create a free account in seconds to join."}
+              </p>
+            </div>
+            {!isAuthenticated && (
+              <Link
+                href={`/signup?redirect=${encodeURIComponent(
+                  `/community/${id}?invite=1&autoJoin=1`
+                )}`}
+                className="inline-flex items-center justify-center rounded-xl bg-[#FFC533] px-4 py-2 text-xs font-bold text-black hover:bg-[#e6b12d] transition-colors shrink-0"
+              >
+                Create Account &amp; Join
+              </Link>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row justify-between items-start w-full gap-6 lg:gap-8">
           {/* Left Column - Details */}
-          <div className="w-full lg:max-w-[489px] flex flex-col gap-3 justify-center">
+          <div className="w-full lg:max-w-[520px] flex flex-col gap-3 justify-center">
             <div className="flex flex-col gap-1.5">
               <h1 className="text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-white leading-tight tracking-tight">
                 {name}
@@ -192,6 +303,14 @@ export function CommunityDetailView({
               Owned by <span className="text-white font-medium">{owner}</span> ·{" "}
               {membersCount}
             </p>
+
+            {/* Shareable Invitation Link */}
+            <CommunityInviteBar
+              communitySlug={id}
+              communityName={name}
+              variant="compact"
+              className="mt-1"
+            />
           </div>
 
           {/* Right Column - Subscription Card */}
@@ -341,40 +460,45 @@ export function CommunityDetailView({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4.5 max-w-[800px]">
-            {recentPosts.map((post) => (
-              <button
-                key={post.id}
-                type="button"
-                onClick={() => handleOpenFeed(post.id)}
-                className="group relative h-[160px] rounded-2xl overflow-hidden bg-zinc-900 border border-white/10 hover:border-[#FFC533]/50 cursor-pointer shadow-md text-left transition-all"
-              >
-                {post.image ? (
-                  <>
-                    <Image
-                      src={post.image}
-                      alt={post.title}
-                      fill
-                      unoptimized
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-80 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                      <p className="text-xs font-medium text-white line-clamp-2">
-                        {post.title}
+            {recentPosts.map((post) => {
+              const cleanSummary = parseStructuredPostContent(
+                post.title
+              ).previewSummary;
+              return (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => handleOpenFeed(post.id)}
+                  className="group flex flex-col rounded-2xl overflow-hidden bg-[#18181b] border border-white/10 hover:border-[#FFC533]/50 cursor-pointer shadow-md text-left transition-all"
+                >
+                  {post.image ? (
+                    <>
+                      <div className="relative h-[138px] w-full bg-zinc-900 shrink-0">
+                        <CommunityMediaPreview
+                          src={post.image}
+                          fallbackText={cleanSummary}
+                          sizes="(max-width: 640px) 100vw, 260px"
+                        />
+                      </div>
+                      <div className="p-3 bg-[#18181b] flex-1 flex items-center">
+                        <p className="text-xs font-medium text-zinc-100 line-clamp-2 leading-snug">
+                          {cleanSummary}
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="w-full h-[184px] p-4 flex flex-col justify-between bg-[#1e1e1e] group-hover:bg-[#242424] transition-colors">
+                      <p className="text-sm text-zinc-200 leading-relaxed line-clamp-4">
+                        {cleanSummary}
                       </p>
+                      <span className="text-xs font-semibold text-[#FFC533]">
+                        View post →
+                      </span>
                     </div>
-                  </>
-                ) : (
-                  <div className="w-full h-full p-4 flex flex-col justify-between bg-[#1e1e1e] group-hover:bg-[#242424] transition-colors">
-                    <p className="text-sm text-zinc-200 leading-relaxed line-clamp-4">
-                      {post.title}
-                    </p>
-                    <span className="text-xs font-semibold text-[#FFC533]">
-                      View post →
-                    </span>
-                  </div>
-                )}
-              </button>
-            ))}
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

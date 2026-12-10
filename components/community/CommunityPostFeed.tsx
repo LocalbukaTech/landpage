@@ -7,6 +7,12 @@ import { useToast } from '@/hooks/use-toast';
 import { BackCircleButton } from '@/components/ui/BackCircleButton';
 import { UgcReportModal } from '@/components/modals/UgcReportModal';
 import { SharePostModal, type SharePlatform } from '@/components/community/SharePostModal';
+import { CommunityInviteBar } from '@/components/community/CommunityInviteBar';
+import {
+  StructuredPostContent,
+  deriveVideoPosterUrl,
+  isVideoMediaUrl,
+} from '@/components/community/CommunityPostFormatting';
 import { getMediaBlobUrl } from '@/lib/storage/media-storage';
 import {
   useCommunityFeed,
@@ -57,6 +63,8 @@ interface CommunityPost {
   timeAgo: string;
   text: string;
   image?: string;
+  tags?: string[];
+  hashtags?: string[];
   likes: string;
   comments: string;
   saves: string;
@@ -689,6 +697,8 @@ export function CommunityPostFeed({
           timeAgo: formatRelativeTime(p.createdAt),
           text: p.content,
           image: p.mediaUrls?.[0] || localMatch?.image,
+          tags: (p as any).tags || localMatch?.tags || [],
+          hashtags: (p as any).hashtags || localMatch?.hashtags || [],
           likes: String(effectiveCount ?? 0),
           comments: String(effectiveComments ?? 0),
           saves: String(effectiveSaves ?? 0),
@@ -989,28 +999,36 @@ export function CommunityPostFeed({
   return (
     <>
       <div className='w-full max-w-[540px] mx-auto relative flex flex-col min-h-[calc(100dvh-140px)] pb-20 md:pb-8'>
-        {/* Community Header with Circular Back Button */}
-        <div className='flex items-center gap-4 mb-6 px-1'>
-          <BackCircleButton onClick={handleBack} size={26} color='#FFFFFF' className='text-white' />
+        {/* Community Header with Circular Back Button + Invite Link */}
+        <div className='flex items-center justify-between gap-3 mb-6 px-1'>
+          <div className='flex items-center gap-4 min-w-0'>
+            <BackCircleButton onClick={handleBack} size={26} color='#FFFFFF' className='text-white shrink-0' />
 
-          <div className='flex items-center gap-3'>
-            {communityAvatar ? (
-              <div className='relative w-9 h-9 rounded-full overflow-hidden ring-2 ring-white/15 bg-zinc-800 shrink-0'>
-                <Image
-                  src={communityAvatar}
-                  alt={communityName}
-                  fill
-                  unoptimized
-                  className='object-cover'
-                />
-              </div>
-            ) : (
-              <div className='w-9 h-9 rounded-lg bg-[#FFC533] flex items-center justify-center shrink-0 overflow-hidden'>
-                <Image src={communityLogo} alt={communityName} width={28} height={28} className='object-contain' />
-              </div>
-            )}
-            <h2 className='text-white font-bold text-lg leading-tight'>{communityName}</h2>
+            <div className='flex items-center gap-3 min-w-0'>
+              {communityAvatar ? (
+                <div className='relative w-9 h-9 rounded-full overflow-hidden ring-2 ring-white/15 bg-zinc-800 shrink-0'>
+                  <Image
+                    src={communityAvatar}
+                    alt={communityName}
+                    fill
+                    unoptimized
+                    className='object-cover'
+                  />
+                </div>
+              ) : (
+                <div className='w-9 h-9 rounded-lg bg-[#FFC533] flex items-center justify-center shrink-0 overflow-hidden'>
+                  <Image src={communityLogo} alt={communityName} width={28} height={28} className='object-contain' />
+                </div>
+              )}
+              <h2 className='text-white font-bold text-lg leading-tight truncate'>{communityName}</h2>
+            </div>
           </div>
+
+          <CommunityInviteBar
+            communitySlug={communityId}
+            communityName={communityName}
+            variant='pill'
+          />
         </div>
 
         {/* EMPTY STATE */}
@@ -1158,16 +1176,24 @@ export function CommunityPostFeed({
                       </button>
                     </div>
 
-                    {/* Post Text */}
-                    <p className='text-gray-200 text-sm leading-relaxed mb-3'>{post.text}</p>
+                    {/* Structured Post Content: Caption, Tagged Accounts, Hashtags */}
+                    <StructuredPostContent
+                      text={post.text}
+                      tags={post.tags}
+                      hashtags={post.hashtags}
+                      className='mb-3.5'
+                    />
 
                     {/* Post Media (Image or Video) */}
                     {post.image && (
                       <div className='relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-4 bg-zinc-800'>
-                        {post.image.includes('/video/upload/') || post.image.includes('.mp4') || post.image.includes('.webm') || post.image.includes('.mov') || post.image.startsWith('blob:') || (post as any).mediaType === 'video' ? (
+                        {isVideoMediaUrl(post.image, (post as any).mediaType) || post.image.startsWith('blob:') ? (
                           <video
                             src={post.image}
+                            poster={deriveVideoPosterUrl(post.image)}
                             controls
+                            playsInline
+                            preload='metadata'
                             className='h-full w-full object-cover'
                           />
                         ) : (

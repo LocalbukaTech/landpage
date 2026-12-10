@@ -1,32 +1,14 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Image from "next/image";
-import { ArrowUpRight, Heart, MessageCircle, Plus, Play } from "lucide-react";
+import { ArrowUpRight, Heart, MessageCircle, Plus, FileText, Globe } from "lucide-react";
 import { CommunityPost } from "./types";
 import { useCommunityAnalytics } from "@/lib/api/services/community.hooks";
-
-function isVideoMediaUrl(url?: string | null): boolean {
-  if (!url) return false;
-  const lower = url.toLowerCase();
-  return (
-    lower.includes("/video/upload/") ||
-    lower.includes(".mp4") ||
-    lower.includes(".webm") ||
-    lower.includes(".mov") ||
-    lower.includes(".m4v") ||
-    lower.includes(".ogg") ||
-    lower.startsWith("data:video/") ||
-    lower.startsWith("blob:")
-  );
-}
-
-function normalizeMediaUrl(url?: string | null): string {
-  if (!url) return "";
-  return url.startsWith("http://res.cloudinary.com")
-    ? url.replace("http://", "https://")
-    : url;
-}
+import { CommunityInviteBar } from "./CommunityInviteBar";
+import {
+  CommunityMediaPreview,
+  parseStructuredPostContent,
+} from "./CommunityPostFormatting";
 
 interface OverviewTabProps {
   defaultLoading?: boolean;
@@ -87,6 +69,7 @@ export function OverviewTab({
   );
 
   const activeMembersCount = liveAnalytics?.activeMembers ?? 1;
+  const isFreeCommunity = !pricePerMonth || pricePerMonth <= 0;
   const paidSubsCount = liveAnalytics?.activePaidSubscriptions ?? 0;
   const grossRevenueAmount =
     liveAnalytics?.grossRevenue ?? paidSubsCount * (pricePerMonth || 0);
@@ -268,76 +251,148 @@ export function OverviewTab({
               </div>
             </div>
 
-            {/* 2. Active Paid Subscriptions Card */}
-            <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
-              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                <svg width="20" height="16" viewBox="0 0 24 19" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3 sm:w-5 sm:h-4 shrink-0">
-                  <path d="M23.1087 10.7229H19.8325V7.678H23.1087C23.601 7.678 24 7.29249 24 6.81635C24 6.34016 23.601 5.95442 23.1087 5.95442H19.8325V1.72952C19.8325 1.11279 19.7065 0.660127 19.4581 0.384384C19.222 0.122064 18.9115 0 18.4817 0C18.0715 0 17.7727 0.121222 17.5412 0.381905C17.2956 0.657929 17.171 1.11144 17.171 1.7298V5.95494H11.0084L8.38812 2.12054C8.16387 1.77834 7.95301 1.4578 7.74825 1.15011C7.56389 0.873013 7.38408 0.647406 7.21424 0.478948C7.06388 0.329806 6.89254 0.214383 6.69213 0.125665C6.50303 0.0421845 6.26263 0.000280631 5.97821 0.000280631C5.61545 0.000280631 5.28616 0.0963883 4.97084 0.293842C4.65881 0.489144 4.44312 0.730606 4.31138 1.03207C4.19575 1.31857 4.13457 1.75758 4.13457 2.32426V5.95466H0.890965C0.398789 5.9547 0 6.34044 0 6.81658C0 7.29273 0.398789 7.67823 0.891013 7.67823H4.13462V10.7234H0.891013C0.398789 10.7234 0 11.1091 0 11.5854C0 12.0614 0.398789 12.4467 0.891013 12.4467H4.13462V17.2705C4.13462 17.869 4.26467 18.3171 4.52224 18.6018C4.76719 18.8733 5.07777 18.9993 5.49953 18.9993C5.90644 18.9993 6.2146 18.8727 6.47015 18.6007C6.73183 18.3221 6.8642 17.8743 6.8642 17.2705V12.4467H12.4407L15.4584 16.9216C15.6682 17.2174 15.8849 17.516 16.101 17.8087C16.2959 18.0716 16.5086 18.3033 16.733 18.4967C16.9351 18.6717 17.1518 18.8 17.377 18.8782C17.6088 18.9589 17.8798 18.9999 18.1805 18.9999C18.9966 18.9999 19.8324 18.7583 19.8324 16.9664V12.4467H23.1086C23.6009 12.4467 23.9999 12.0608 23.9999 11.5848C24 11.1088 23.601 10.7229 23.1087 10.7229ZM17.171 7.67795V10.7228H14.2673L12.1867 7.67795H17.171ZM6.86425 4.17931L8.06168 5.95442H6.86425V4.17931ZM6.86425 10.7229V7.678H9.22439L11.2781 10.7229H6.86425ZM17.171 14.9728L15.4453 12.4467H17.171V14.9728Z" fill="#FBBE15"/>
-                </svg>
-                <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
-                  Active Paid Subscriptions
-                </span>
-              </div>
+            {isFreeCommunity ? (
+              <>
+                {/* 2. Published Posts Card (Free Community) */}
+                <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                    <FileText className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#FBBE15] shrink-0" />
+                    <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
+                      Published Posts
+                    </span>
+                  </div>
 
-              <div className="my-2">
-                <span className="text-xl sm:text-[38px] font-bold text-white tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
-                  {paidSubsCount.toLocaleString("en-NG")}
-                </span>
-              </div>
+                  <div className="my-2">
+                    <span className="text-xl sm:text-[38px] font-bold text-white tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
+                      {totalPostsCount.toLocaleString("en-NG")}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
-                <span className="text-white/50 font-medium truncate">
-                  {pricePerMonth ? "Active" : "Free"}
-                </span>
-                <button
-                  type="button"
-                  onClick={onNavigateToMembers}
-                  className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
-                >
-                  <span>View details</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
+                    <span className="text-white/50 font-medium truncate">
+                      Feed activity
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNavigateToContent}
+                      className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>Manage</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                  </div>
+                </div>
 
-            {/* 3. Gross Revenue Card */}
-            <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
-              <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-                {/* Banknote SVG matching Figma */}
-                <svg width="22" height="14" viewBox="0 0 24 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-4 h-3 sm:w-[22px] sm:h-[14px] shrink-0">
-                  <rect x="1" y="1" width="22" height="14" rx="2" stroke="#FBBE15" strokeWidth="1.6" fill="none"/>
-                  <circle cx="12" cy="8" r="3" stroke="#FBBE15" strokeWidth="1.6" fill="none"/>
-                  <path d="M4.5 1.5V3.5H2" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M19.5 1.5V3.5H22" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M4.5 14.5V12.5H2" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M19.5 14.5V12.5H22" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-                <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
-                  Gross Revenue
-                </span>
-              </div>
+                {/* 3. Community Access Card (Free Community — zero earnings/revenue UI) */}
+                <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                    <Globe className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-[#4ade80] shrink-0" />
+                    <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
+                      Community Access
+                    </span>
+                  </div>
 
-              <div className="my-2">
-                <span className="text-xl sm:text-[38px] font-bold text-white tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
-                  {grossRevenueAmount >= 1_000_000
-                    ? `₦${(grossRevenueAmount / 1_000_000).toFixed(1)}m`
-                    : `₦${grossRevenueAmount.toLocaleString("en-NG")}`}
-                </span>
-              </div>
+                  <div className="my-2">
+                    <span className="text-xl sm:text-[34px] font-bold text-[#4ade80] tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
+                      Free
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
-                <span className="text-white/50 font-medium truncate">
-                  {pricePerMonth ? "92% share" : "Free tier"}
-                </span>
-                <button
-                  type="button"
-                  onClick={onNavigateToMonetization}
-                  className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
-                >
-                  <span>View details</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                </button>
-              </div>
-            </div>
+                  <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
+                    <span className="text-white/50 font-medium truncate">
+                      Open to everyone
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNavigateToMembers}
+                      className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>Invite</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* 2. Active Paid Subscriptions Card */}
+                <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                    <svg width="20" height="16" viewBox="0 0 24 19" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3 sm:w-5 sm:h-4 shrink-0">
+                      <path d="M23.1087 10.7229H19.8325V7.678H23.1087C23.601 7.678 24 7.29249 24 6.81635C24 6.34016 23.601 5.95442 23.1087 5.95442H19.8325V1.72952C19.8325 1.11279 19.7065 0.660127 19.4581 0.384384C19.222 0.122064 18.9115 0 18.4817 0C18.0715 0 17.7727 0.121222 17.5412 0.381905C17.2956 0.657929 17.171 1.11144 17.171 1.7298V5.95494H11.0084L8.38812 2.12054C8.16387 1.77834 7.95301 1.4578 7.74825 1.15011C7.56389 0.873013 7.38408 0.647406 7.21424 0.478948C7.06388 0.329806 6.89254 0.214383 6.69213 0.125665C6.50303 0.0421845 6.26263 0.000280631 5.97821 0.000280631C5.61545 0.000280631 5.28616 0.0963883 4.97084 0.293842C4.65881 0.489144 4.44312 0.730606 4.31138 1.03207C4.19575 1.31857 4.13457 1.75758 4.13457 2.32426V5.95466H0.890965C0.398789 5.9547 0 6.34044 0 6.81658C0 7.29273 0.398789 7.67823 0.891013 7.67823H4.13462V10.7234H0.891013C0.398789 10.7234 0 11.1091 0 11.5854C0 12.0614 0.398789 12.4467 0.891013 12.4467H4.13462V17.2705C4.13462 17.869 4.26467 18.3171 4.52224 18.6018C4.76719 18.8733 5.07777 18.9993 5.49953 18.9993C5.90644 18.9993 6.2146 18.8727 6.47015 18.6007C6.73183 18.3221 6.8642 17.8743 6.8642 17.2705V12.4467H12.4407L15.4584 16.9216C15.6682 17.2174 15.8849 17.516 16.101 17.8087C16.2959 18.0716 16.5086 18.3033 16.733 18.4967C16.9351 18.6717 17.1518 18.8 17.377 18.8782C17.6088 18.9589 17.8798 18.9999 18.1805 18.9999C18.9966 18.9999 19.8324 18.7583 19.8324 16.9664V12.4467H23.1086C23.6009 12.4467 23.9999 12.0608 23.9999 11.5848C24 11.1088 23.601 10.7229 23.1087 10.7229ZM17.171 7.67795V10.7228H14.2673L12.1867 7.67795H17.171ZM6.86425 4.17931L8.06168 5.95442H6.86425V4.17931ZM6.86425 10.7229V7.678H9.22439L11.2781 10.7229H6.86425ZM17.171 14.9728L15.4453 12.4467H17.171V14.9728Z" fill="#FBBE15"/>
+                    </svg>
+                    <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
+                      Active Paid Subscriptions
+                    </span>
+                  </div>
+
+                  <div className="my-2">
+                    <span className="text-xl sm:text-[38px] font-bold text-white tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
+                      {paidSubsCount.toLocaleString("en-NG")}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
+                    <span className="text-white/50 font-medium truncate">
+                      Active
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNavigateToMembers}
+                      className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>View details</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. Gross Revenue Card */}
+                <div className="w-full min-h-[148px] sm:min-h-[160px] rounded-[16px] sm:rounded-[25px] border border-white/[0.08] bg-[#121214] sm:bg-[#161618] p-3 sm:p-6 flex flex-col justify-between shadow-lg">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                    {/* Banknote SVG matching Figma */}
+                    <svg width="22" height="14" viewBox="0 0 24 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-4 h-3 sm:w-[22px] sm:h-[14px] shrink-0">
+                      <rect x="1" y="1" width="22" height="14" rx="2" stroke="#FBBE15" strokeWidth="1.6" fill="none"/>
+                      <circle cx="12" cy="8" r="3" stroke="#FBBE15" strokeWidth="1.6" fill="none"/>
+                      <path d="M4.5 1.5V3.5H2" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M19.5 1.5V3.5H22" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M4.5 14.5V12.5H2" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M19.5 14.5V12.5H22" stroke="#FBBE15" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                    <span className="text-[10px] sm:text-[14px] font-medium text-white/90 font-['Plus_Jakarta_Sans',sans-serif] truncate">
+                      Gross Revenue
+                    </span>
+                  </div>
+
+                  <div className="my-2">
+                    <span className="text-xl sm:text-[38px] font-bold text-white tracking-tight font-['Plus_Jakarta_Sans',sans-serif] leading-none">
+                      {grossRevenueAmount >= 1_000_000
+                        ? `₦${(grossRevenueAmount / 1_000_000).toFixed(1)}m`
+                        : `₦${grossRevenueAmount.toLocaleString("en-NG")}`}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[11px] font-['Plus_Jakarta_Sans',sans-serif]">
+                    <span className="text-white/50 font-medium truncate">
+                      92% share
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onNavigateToMonetization}
+                      className="text-white/45 hover:text-white transition-colors cursor-pointer flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>View details</span> <ArrowUpRight className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
+
+          {/* Shareable Community Invitation Link Card (Visible on both Mobile & Desktop Overview) */}
+          <CommunityInviteBar
+            communitySlug={communitySlug}
+            communityName={communityName}
+            variant="card"
+            className="max-w-[1012px]"
+          />
 
           {/* Performance Section */}
           <div className="space-y-4">
@@ -469,9 +524,11 @@ export function OverviewTab({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {realPosts.slice(0, 6).map((post) => {
-                      const cleanMediaUrl = normalizeMediaUrl(post.mediaUrl);
-                      const isVideo =
-                        post.mediaType === "video" || isVideoMediaUrl(cleanMediaUrl);
+                      const parsed = parseStructuredPostContent(
+                        post.caption,
+                        post.tags,
+                        post.hashtags
+                      );
                       return (
                         <div
                           key={post.id}
@@ -479,46 +536,43 @@ export function OverviewTab({
                           className="group rounded-2xl bg-[#161618] border border-white/8 overflow-hidden cursor-pointer hover:border-white/20 transition-all flex flex-col justify-between"
                         >
                           <div className="relative h-44 w-full bg-zinc-900">
-                            {cleanMediaUrl ? (
-                              isVideo ? (
-                                <>
-                                  <video
-                                    src={cleanMediaUrl}
-                                    muted
-                                    playsInline
-                                    preload="metadata"
-                                    className="h-full w-full object-cover"
-                                  />
-                                  <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/70 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-semibold text-[#FBBE15]">
-                                    <Play className="h-2.5 w-2.5 fill-current" />
-                                    <span>Video</span>
-                                  </div>
-                                </>
-                              ) : (
-                                <Image
-                                  src={cleanMediaUrl}
-                                  alt={post.caption || "Community post"}
-                                  fill
-                                  unoptimized
-                                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                                  sizes="300px"
-                                />
-                              )
-                            ) : (
-                              <div className="h-full w-full flex items-center justify-center p-5 bg-gradient-to-br from-[#232325] to-[#141416]">
-                                <p className="text-xs text-white/75 line-clamp-4 text-center leading-relaxed">
-                                  {post.caption || "Text post"}
-                                </p>
-                              </div>
-                            )}
-                            <div className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-medium text-white/90">
+                            <CommunityMediaPreview
+                              src={post.mediaUrl}
+                              mediaType={post.mediaType}
+                              fallbackText={parsed.previewSummary}
+                              sizes="300px"
+                            />
+                            <div className="absolute top-2.5 right-2.5 z-10 rounded-full bg-black/60 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-medium text-white/90">
                               {post.timestamp}
                             </div>
                           </div>
-                          <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
-                            <p className="text-xs text-white/90 line-clamp-2 leading-relaxed">
-                              {post.caption}
-                            </p>
+                          <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                            <div className="space-y-1.5">
+                              <p className="text-xs text-white/90 line-clamp-2 leading-relaxed">
+                                {parsed.previewSummary}
+                              </p>
+                              {(parsed.mentions.length > 0 ||
+                                parsed.hashtags.length > 0) && (
+                                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                  {parsed.mentions.slice(0, 2).map((m) => (
+                                    <span
+                                      key={m}
+                                      className="rounded-full bg-[#FBBE15]/12 px-2 py-0.5 text-[10px] font-semibold text-[#FBBE15]"
+                                    >
+                                      {m}
+                                    </span>
+                                  ))}
+                                  {parsed.hashtags.slice(0, 2).map((h) => (
+                                    <span
+                                      key={h}
+                                      className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-[#74e3a4]"
+                                    >
+                                      {h}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                             <div className="flex items-center gap-4 text-[11px] text-white/60 pt-1">
                               <span className="inline-flex items-center gap-1">
                                 <Heart className="h-3.5 w-3.5 text-[#FBBE15]" />

@@ -3,6 +3,11 @@
 import Image from "next/image";
 import { ArrowLeft, Lock, Check } from "lucide-react";
 import { MobileCommunityItem } from "./types";
+import { CommunityInviteBar } from "../CommunityInviteBar";
+import {
+  CommunityMediaPreview,
+  parseStructuredPostContent,
+} from "../CommunityPostFormatting";
 
 interface MobilePaidCommunityDetailsProps {
   community: MobileCommunityItem;
@@ -40,7 +45,7 @@ export function MobilePaidCommunityDetails({
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20" />
 
-        {/* Back button overlay */}
+        {/* Back button + Share Invite Link overlay */}
         <button
           type="button"
           onClick={onBack}
@@ -49,6 +54,13 @@ export function MobilePaidCommunityDetails({
         >
           <ArrowLeft size={18} />
         </button>
+        <div className="absolute top-3 right-3 z-20 rounded-full bg-black/55 backdrop-blur-sm p-0.5">
+          <CommunityInviteBar
+            communitySlug={community.id}
+            communityName={community.name}
+            variant="pill"
+          />
+        </div>
       </div>
 
       {/* Main Body */}
@@ -134,37 +146,49 @@ export function MobilePaidCommunityDetails({
                   { id: "2", title: "Outdoor BBQ", image: "/images/community/recent-post-bbq.jpg" },
                   { id: "3", title: "Grand Banquet", image: "/images/community/recent-post-feast.jpg" },
                 ]
-            ).map((post) => (
-              <div
-                key={post.id}
-                onClick={() => (isMember && onSelectPost ? onSelectPost(post.id) : onSubscribe())}
-                className="group relative w-32 h-24 rounded-xl overflow-hidden border border-white/10 bg-zinc-800 shrink-0 cursor-pointer active:scale-95 transition-all"
-              >
-                {post.image ? (
-                  <Image
-                    src={post.image}
-                    alt={post.title}
-                    fill
-                    unoptimized
-                    className={`object-cover group-hover:scale-105 transition-transform duration-300 ${isMember ? "" : "blur-[2px] brightness-75"}`}
-                    sizes="130px"
-                  />
-                ) : (
-                  <div className="w-full h-full p-2.5 flex items-center bg-[#1e1e1e]">
-                    <p className={`text-[11px] text-zinc-200 line-clamp-3 ${isMember ? "" : "blur-[2px]"}`}>
-                      {post.title}
-                    </p>
-                  </div>
-                )}
-                {!isMember && (
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                    <div className="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-[#fbbe15]">
-                      <Lock size={14} />
+            ).map((post) => {
+              const cleanSummary = parseStructuredPostContent(
+                post.title
+              ).previewSummary;
+              return (
+                <div
+                  key={post.id}
+                  onClick={() =>
+                    isMember && onSelectPost
+                      ? onSelectPost(post.id)
+                      : onSubscribe()
+                  }
+                  className="group relative w-32 h-24 rounded-xl overflow-hidden border border-white/10 bg-zinc-800 shrink-0 cursor-pointer active:scale-95 transition-all"
+                >
+                  {post.image ? (
+                    <CommunityMediaPreview
+                      src={post.image}
+                      fallbackText={cleanSummary}
+                      blurred={!isMember}
+                      showVideoBadge={isMember}
+                      sizes="130px"
+                    />
+                  ) : (
+                    <div className="w-full h-full p-2.5 flex items-center bg-[#1e1e1e]">
+                      <p
+                        className={`text-[11px] text-zinc-200 line-clamp-3 ${
+                          isMember ? "" : "blur-[2px]"
+                        }`}
+                      >
+                        {cleanSummary}
+                      </p>
                     </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                  )}
+                  {!isMember && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-20">
+                      <div className="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center text-[#fbbe15]">
+                        <Lock size={14} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 

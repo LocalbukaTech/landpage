@@ -8,6 +8,7 @@ import { ContentManagementTab } from "./ContentManagementTab";
 import { MembersTab } from "./MembersTab";
 import { MonetizationTab } from "./MonetizationTab";
 import { SettingsTab } from "./SettingsTab";
+import { CommunityInviteBar } from "./CommunityInviteBar";
 import type { CreatorCommunityFormData } from "./CreatorCommunityForm";
 import { useAuth } from "@/context/AuthContext";
 import { useCommunityFeed } from "@/lib/api/services/community.hooks";
@@ -311,6 +312,20 @@ export function CreatorDashboard({
     realAuthorAvatar,
   ]);
 
+  const isFreeCommunity =
+    community?.category === "free" || (community?.pricePerMonth ?? 0) <= 0;
+
+  const visibleTabs = useMemo(
+    () =>
+      isFreeCommunity
+        ? DASHBOARD_TABS.filter((tab) => tab !== "Monetization")
+        : DASHBOARD_TABS,
+    [isFreeCommunity]
+  );
+
+  const effectiveActiveTab: DashboardTab =
+    isFreeCommunity && activeTab === "Monetization" ? "Overview" : activeTab;
+
   return (
     <div className="w-full text-white">
       {/* Desktop Header (Hidden on mobile to match clean Figma Dashboard layout) */}
@@ -343,7 +358,7 @@ export function CreatorDashboard({
                 )}
                 <span>·</span>
                 <span>
-                  {community.category === "free"
+                  {isFreeCommunity
                     ? "Free Community"
                     : `₦${Math.max(2000, community.pricePerMonth || 2000).toLocaleString("en-NG")}/${
                         community.billingSchedule === "yearly"
@@ -357,16 +372,25 @@ export function CreatorDashboard({
             )}
           </div>
 
-          {onCreateNewCommunity && (
-            <button
-              type="button"
-              onClick={onCreateNewCommunity}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c94d]/15 border border-[#f5c94d]/40 px-4 py-2 text-xs font-bold text-[#f5c94d] hover:bg-[#f5c94d] hover:text-black transition-all cursor-pointer self-start sm:self-auto"
-            >
-              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              <span>Create / Edit Community Setup</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {effectiveCommunitySlug && (
+              <CommunityInviteBar
+                communitySlug={effectiveCommunitySlug}
+                communityName={community?.name}
+                variant="pill"
+              />
+            )}
+            {onCreateNewCommunity && (
+              <button
+                type="button"
+                onClick={onCreateNewCommunity}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c94d]/15 border border-[#f5c94d]/40 px-4 py-2 text-xs font-bold text-[#f5c94d] hover:bg-[#f5c94d] hover:text-black transition-all cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                <span>Create / Edit Community Setup</span>
+              </button>
+            )}
+          </div>
         </div>
         <div className="mt-3 border-b border-white/10" />
       </div>
@@ -374,8 +398,8 @@ export function CreatorDashboard({
       {/* Tabs Row (Matches Figma top scrollable dashboard pills on mobile) */}
       <div className="mb-5 sm:mb-7 overflow-x-auto pb-1 scrollbar-none -mx-3 px-3 md:mx-0 md:px-0">
         <div className="flex items-center gap-2 sm:gap-3 min-w-max">
-          {DASHBOARD_TABS.map((tab) => {
-            const isActive = activeTab === tab;
+          {visibleTabs.map((tab) => {
+            const isActive = effectiveActiveTab === tab;
             return (
               <button
                 key={tab}
@@ -397,19 +421,21 @@ export function CreatorDashboard({
 
       {/* Tab Panels */}
       <div className="w-full pb-24 md:pb-16">
-        {activeTab === "Overview" && (
+        {effectiveActiveTab === "Overview" && (
           <OverviewTab
             posts={mergedPosts}
             isLoadingFeed={isLoadingFeed}
             onNavigateToContent={() => setActiveTab("Content and feed management")}
             onNavigateToMembers={() => setActiveTab("Members")}
-            onNavigateToMonetization={() => setActiveTab("Monetization")}
+            onNavigateToMonetization={() => {
+              if (!isFreeCommunity) setActiveTab("Monetization");
+            }}
             communityName={community?.name}
             communitySlug={effectiveCommunitySlug}
-            pricePerMonth={community?.category === "free" ? 0 : community?.pricePerMonth}
+            pricePerMonth={isFreeCommunity ? 0 : community?.pricePerMonth}
           />
         )}
-        {activeTab === "Content and feed management" && (
+        {effectiveActiveTab === "Content and feed management" && (
           <ContentManagementTab
             posts={mergedPosts}
             onPostsChange={handleUpdatePosts}
@@ -421,27 +447,28 @@ export function CreatorDashboard({
             communitySlug={effectiveCommunitySlug}
           />
         )}
-        {activeTab === "Members" && (
+        {effectiveActiveTab === "Members" && (
           <MembersTab
             communityName={community?.name}
             communitySlug={effectiveCommunitySlug}
           />
         )}
-        {activeTab === "Monetization" && (
+        {!isFreeCommunity && effectiveActiveTab === "Monetization" && (
           <MonetizationTab
             community={community}
             communitySlug={effectiveCommunitySlug || undefined}
             onUpdateCommunity={onUpdateCommunity}
           />
         )}
-        {activeTab === "Settings" && (
+        {effectiveActiveTab === "Settings" && (
           <SettingsTab
             communityName={community?.name}
             communitySlug={effectiveCommunitySlug || undefined}
             communityBio={community?.bio}
             initialCoverImage={community?.coverImage || community?.avatar}
+            isFree={isFreeCommunity}
             initialPrice={
-              community?.category === "free"
+              isFreeCommunity
                 ? 0
                 : Math.max(2000, community?.pricePerMonth ?? 2000)
             }

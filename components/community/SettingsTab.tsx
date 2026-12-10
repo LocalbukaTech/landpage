@@ -16,6 +16,7 @@ interface SettingsTabProps {
   communityName?: string;
   communitySlug?: string;
   communityBio?: string;
+  isFree?: boolean;
   initialPrice?: number;
   initialBenefits?: string[];
   initialCoverImage?: string;
@@ -58,6 +59,7 @@ export function SettingsTab({
   communityName: initialName = "My Community",
   communitySlug,
   communityBio: initialBio = "",
+  isFree: isFreeProp,
   initialPrice = 0,
   initialBenefits,
   initialCoverImage,
@@ -65,6 +67,7 @@ export function SettingsTab({
   onUpdateCommunity,
   onDeleteCommunity,
 }: SettingsTabProps) {
+  const isFree = isFreeProp ?? initialPrice <= 0;
   const { toast } = useToast();
   const deleteCommunityMutation = useDeleteCommunity();
   const updateCommunityMutation = useUpdateCommunity();
@@ -164,20 +167,22 @@ export function SettingsTab({
           <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
         </button>
 
-        {/* Divider */}
-        <div className="border-t border-white/10 mx-5 sm:mx-6" />
-
-        {/* Pricing and benefits */}
-        <button
-          type="button"
-          onClick={() => setIsPricingModalOpen(true)}
-          className="w-full flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 text-left hover:bg-white/[0.03] transition-colors group cursor-pointer"
-        >
-          <span className="text-sm sm:text-base md:text-[17px] font-medium text-white/95">
-            Pricing and benefits
-          </span>
-          <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
-        </button>
+        {/* Pricing and benefits — Paid communities only */}
+        {!isFree && (
+          <>
+            <div className="border-t border-white/10 mx-5 sm:mx-6" />
+            <button
+              type="button"
+              onClick={() => setIsPricingModalOpen(true)}
+              className="w-full flex items-center justify-between px-5 sm:px-6 py-4 sm:py-5 text-left hover:bg-white/[0.03] transition-colors group cursor-pointer"
+            >
+              <span className="text-sm sm:text-base md:text-[17px] font-medium text-white/95">
+                Pricing and benefits
+              </span>
+              <ChevronRight className="h-5 w-5 text-white/60 group-hover:text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Centered Gallery Upload Box (Matches Figma Settings Screen) */}
@@ -280,8 +285,10 @@ export function SettingsTab({
           Current Community: <span className="text-[#f5c94d]">{communityName}</span>
         </p>
         <p>
-          Status: {isVisible ? "Publicly Discoverable" : "Hidden (Private)"} · Fee:{" "}
-          {pricePerMonth > 0 ? `₦${pricePerMonth.toLocaleString()}/month` : "Free"}
+          Status: {isVisible ? "Publicly Discoverable" : "Hidden (Private)"} ·{" "}
+          {isFree
+            ? "Access: Free Community"
+            : `Subscription: ₦${pricePerMonth.toLocaleString()}/month`}
         </p>
       </div>
 
@@ -374,27 +381,29 @@ export function SettingsTab({
         }}
       />
 
-      <PricingBenefitsModal
-        isOpen={isPricingModalOpen}
-        onClose={() => setIsPricingModalOpen(false)}
-        pricePerMonth={pricePerMonth}
-        benefits={benefits}
-        onSave={async (price, newBenefits) => {
-          const validPrice = price > 0 ? Math.max(2000, price) : 0;
-          const ok = await persistCommunityUpdate(
-            { pricePerMonth: validPrice, benefits: newBenefits },
-            "Pricing & benefits updated"
-          );
-          if (ok) {
-            setPricePerMonth(validPrice);
-            setBenefits(newBenefits);
-            onUpdateCommunity?.({
-              pricePerMonth: validPrice,
-              benefits: newBenefits,
-            });
-          }
-        }}
-      />
+      {!isFree && (
+        <PricingBenefitsModal
+          isOpen={isPricingModalOpen}
+          onClose={() => setIsPricingModalOpen(false)}
+          pricePerMonth={pricePerMonth}
+          benefits={benefits}
+          onSave={async (price, newBenefits) => {
+            const validPrice = price > 0 ? Math.max(2000, price) : 0;
+            const ok = await persistCommunityUpdate(
+              { pricePerMonth: validPrice, benefits: newBenefits },
+              "Pricing & benefits updated"
+            );
+            if (ok) {
+              setPricePerMonth(validPrice);
+              setBenefits(newBenefits);
+              onUpdateCommunity?.({
+                pricePerMonth: validPrice,
+                benefits: newBenefits,
+              });
+            }
+          }}
+        />
+      )}
 
       <GalleryPickerModal
         isOpen={isGalleryModalOpen}

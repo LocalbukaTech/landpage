@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import {
   Menu,
   X,
@@ -37,9 +38,9 @@ const path =
     : decodeURI(window.location.pathname).replace(/\/$/, "") || "/";
 
 const Logo = () => (
-  <a className="brand" href="/" aria-label="LocalBuka home">
+  <Link className="brand" href="/" aria-label="LocalBuka home">
     <img src={asset("logo")} alt="LocalBuka" />
-  </a>
+  </Link>
 );
 
 const Img = ({
@@ -87,18 +88,18 @@ function Header() {
         }}
       >
         {menu.map(([name, url]) => (
-          <a onClick={() => set(false)} key={name} href={url}>
+          <Link onClick={() => set(false)} key={name} href={url}>
             {name}
-          </a>
+          </Link>
         ))}
         {path === "/team" && (
-          <a href="/team" aria-current="page">
+          <Link href="/team" aria-current="page">
             Our Team
-          </a>
+          </Link>
         )}
-        <a className="button" onClick={() => set(false)} href="/#download">
+        <Link className="button" onClick={() => set(false)} href="/#download">
           Get the App
-        </a>
+        </Link>
       </nav>
     </header>
   );
@@ -109,13 +110,13 @@ function StoreButtons({ cta = false, type = "download" }: { cta?: boolean; type?
   
   return (
     <div className="stores">
-      <a href={cta ? "#download-status" : "/#download"}>
+      <Link href={cta ? "#download-status" : "/#download"}>
         <img 
           src={imagePath} 
           alt="Get on App Store and Play Store" 
           className="store-badges-img" 
         />
-      </a>
+      </Link>
     </div>
   );
 }
@@ -129,18 +130,18 @@ function Footer() {
           <Logo />
           <nav aria-label="Explore">
             {menu.map(([n, u]) => (
-              <a key={u} href={u}>
+              <Link key={u} href={u}>
                 {n}
-              </a>
+              </Link>
             ))}
-            <a href="/team">Our Team</a>
+            <Link href="/team">Our Team</Link>
           </nav>
         </div>
         <div className="footer-legal">
           <h3>Legal</h3>
           <nav aria-label="Legal">
             {Object.entries(policies).map(([key, name]) => (
-              <a
+              <Link
                 key={key}
                 href={
                   key === "privacy-policy"
@@ -149,7 +150,7 @@ function Footer() {
                 }
               >
                 {name}
-              </a>
+              </Link>
             ))}
           </nav>
         </div>
@@ -187,18 +188,18 @@ function Footer() {
       </div>
       <StoreButtons type="foot" />
       <nav className="social-media-icons" aria-label="Social media">
-        <a href="https://www.facebook.com/LocalBuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on Facebook">
+        <Link href="https://www.facebook.com/LocalBuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on Facebook">
           <FaFacebookF />
-        </a>
-        <a href="https://www.instagram.com/LocalBuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on Instagram">
+        </Link>
+        <Link href="https://www.instagram.com/LocalBuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on Instagram">
           <FaInstagram />
-        </a>
-        <a href="https://www.linkedin.com/company/localbuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on LinkedIn">
+        </Link>
+        <Link href="https://www.linkedin.com/company/localbuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on LinkedIn">
           <FaLinkedinIn />
-        </a>
-        <a href="https://www.tiktok.com/@localbuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on TikTok">
+        </Link>
+        <Link href="https://www.tiktok.com/@localbuka" target="_blank" rel="noopener noreferrer" aria-label="LocalBuka on TikTok">
           <FaTiktok />
-        </a>
+        </Link>
       </nav>
       <small>© LocalBuka</small>
     </footer>
@@ -315,11 +316,11 @@ function Home() {
 function BlogCard({ post, extra }: { post: Post; extra?: ReactNode }) {
   return (
     <article className="post">
-      <a href={"/blog/" + post.slug}>
+      <Link href={"/blog/" + post.slug}>
         <Img name={post.image} alt={post.alt} />
         <time dateTime="2024-03-10">10 March 2024</time>
         <h3>{post.title}</h3>
-      </a>
+      </Link>
       <p>{post.body.slice(0, 169)}</p>
       {extra}
     </article>
@@ -344,9 +345,9 @@ function Article({ post }: { post: Post }) {
   return (
     <section className="wrap article">
       <div className="reading">
-        <a className="back" href="/blog">
+        <Link className="back" href="/blog">
           <ArrowLeft size={16} /> Back to Blog
-        </a>
+        </Link>
         <time dateTime="2024-03-10">10 March 2024</time>
         <h1>{post.title} Aliquam odio eget eu arcu semper.</h1>
       </div>
@@ -378,7 +379,7 @@ function Article({ post }: { post: Post }) {
       </div>
       <div className="section-row">
         <h2>Similar Blogs</h2>
-        <a href="/blog">View All</a>
+        <Link href="/blog">View All</Link>
       </div>
       <div className="post-grid related-desktop">
         {related.slice(-3).map((p) => (
@@ -437,7 +438,6 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
             readable source text is needed before publication.
           </p>
           
-          {/* ✅ Fixed: The text is now properly formatted inside the sections */}
           {sections.map((s, i) => (
             <section id={"section-" + i} key={s} className="mb-10">
               <h2 className="text-2xl font-bold text-[#0A192F] mb-4 border-b pb-2">
@@ -447,14 +447,14 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
                 {s === "Terms of Service" && (
                   <>
                     <strong>1.1. Acceptance of Terms</strong>
-                    {"\n"}By downloading, accessing, or using the LocalBuka mobile application, website, and related services (the "Service"), you agree to be bound by these Terms of Service ("Terms"), our Privacy Policy, Community Guidelines, and all other policies incorporated herein by reference. By using our services, you also agree to any future updates or modifications to these Terms, as published on our website or within the app. Continued use of the Service after such updates constitutes your acceptance of the revised Terms.
+                    {"\n"}By downloading, accessing, or using the LocalBuka mobile application, website, and related services (the &quot;Service&quot;), you agree to be bound by these Terms of Service (&quot;Terms&quot;), our Privacy Policy, Community Guidelines, and all other policies incorporated herein by reference. By using our services, you also agree to any future updates or modifications to these Terms, as published on our website or within the app. Continued use of the Service after such updates constitutes your acceptance of the revised Terms.
                     
                     {"\n\n"}<strong>1.2. Eligibility and Age Restrictions</strong>
                     {"\n"}<strong>Minimum Age:</strong> You must be at least 13 years old to create an account and use the LocalBuka service.
                     {"\n"}<strong>Age-Restricted Features:</strong> Access to certain features is further restricted:
                     {"\n"}- <strong>Payment Features & Cryptocurrency:</strong> You must be at least 18 years old to make payments, conduct transactions, or use the Crypto LocalBuka app features, as these involve legally binding contracts.
                     {"\n"}- <strong>Advanced Community Features:</strong> Participation in certain user-generated content areas may be restricted to users 18 and over to mitigate exposure to mature content (e.g., discussions about culinary techniques involving alcohol).
-                    {"\n"}- <strong>Parental Guidance:</strong> If you are under 18, you represent that you have your parent or guardian's permission to use the Service and that they have read and agreed to these Terms on your behalf. Parents/guardians are responsible for supervising their minor's use of the app.
+                    {"\n"}- <strong>Parental Guidance:</strong> If you are under 18, you represent that you have your parent or guardian&apos;s permission to use the Service and that they have read and agreed to these Terms on your behalf. Parents/guardians are responsible for supervising their minor&apos;s use of the app.
                     
                     {"\n\n"}<strong>1.3. Account Registration and Verification</strong>
                     {"\n"}<strong>Account Creation:</strong> You can register using your email address or through third-party sign-in services like Google (Email verification with Google Sign In).
@@ -471,7 +471,7 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
                     {"\n"}- Harass, bully, or intimidate other users.
                     {"\n"}- Use the Service to spread misinformation, especially regarding health (allergens, calorie data), food safety, or financial advice.
                     {"\n"}- Manipulate the review and rating system with fake or incentivized reviews.
-                    {"\n"}- Interfere with the Service's security or use automated systems ("bots") to scrape data or create accounts.
+                    {"\n"}- Interfere with the Service&apos;s security or use automated systems (&quot;bots&quot;) to scrape data or create accounts.
                     {"\n"}- Attempt to exploit the gamification system (Daily Streaks, Badges, Rewards) through fraudulent means.
                     {"\n"}- Post any content that violates our explicit prohibitions outlined in Section 3.
 
@@ -479,7 +479,7 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
                     {"\n"}We may suspend or terminate your account for violations of these Terms, in accordance with our moderation process outlined in Section 4. You may delete your account at any time via the app settings.
 
                     {"\n\n"}<strong>1.7. Disclaimer of Warranties</strong>
-                    {"\n"}THE SERVICE, INCLUDING ALL AI FEATURES (BUKA GENIE, AI FOOD TRACKER, RECIPE CHECKER), IS PROVIDED "AS IS" AND "AS AVAILABLE." LOCALBUKA DISCLAIMS ALL WARRANTIES, INCLUDING THE ACCURACY OF USER-GENERATED CONTENT, NUTRITIONAL DATA FROM THE CALORIE TRACKER, OR RECOMMENDATIONS FROM THE MEAL PLANNER.
+                    {"\n"}THE SERVICE, INCLUDING ALL AI FEATURES (BUKA GENIE, AI FOOD TRACKER, RECIPE CHECKER), IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE.&quot; LOCALBUKA DISCLAIMS ALL WARRANTIES, INCLUDING THE ACCURACY OF USER-GENERATED CONTENT, NUTRITIONAL DATA FROM THE CALORIE TRACKER, OR RECOMMENDATIONS FROM THE MEAL PLANNER.
 
                     {"\n\n"}<strong>1.8. Limitation of Liability</strong>
                     {"\n"}LOCALBUKA SHALL NOT BE LIABLE FOR ANY DAMAGES ARISING FROM YOUR USE OF THE SERVICE, INCLUDING BUT NOT LIMITED TO:
@@ -493,11 +493,11 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
                 {s === "UGC Reporting, Moderation, and Violation System" && (
                   <>
                     <strong>4.1. Community-Driven Reporting</strong>
-                    {"\n"}“Users can also report illegal content directly via our in-app ‘Report’ button or via support@localbuka.com for immediate review.”
+                    {"\n"}&quot;Users can also report illegal content directly via our in-app &apos;Report&apos; button or via support@localbuka.com for immediate review.&quot;
                     {"\n\n"}<strong>4.2. Violation Notification (The Pop-Up)</strong>
                     {"\n"}If your content is removed for a violation, you will receive an in-app pop-up notification that clearly states:
                     {"\n"}- The specific content that was removed.
-                    {"\n"}- The exact policy violated (e.g., "Section 3.3: Nudity and Sexually Explicit Content").
+                    {"\n"}- The exact policy violated (e.g., &quot;Section 3.3: Nudity and Sexually Explicit Content&quot;).
                     {"\n"}- The action taken (e.g., post removal, account suspension).
                     {"\n"}- Instructions on how to appeal the decision.
                     {"\n\n"}<strong>4.3. Appeal Process</strong>
@@ -520,7 +520,7 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
                   <>
                     <strong>6.1. Payment Processing</strong>
                     {"\n"}All transactions via the Payment Feature are processed by secure third-party gateways. We do not store your full financial details.
-                    {"\n\n"}<strong>6.2. Cryptocurrency ("Crypto LocalBuka App")</strong>
+                    {"\n\n"}<strong>6.2. Cryptocurrency (&quot;Crypto LocalBuka App&quot;)</strong>
                     {"\n"}- <strong>High Risk Acknowledgement:</strong> Cryptocurrency transactions are highly volatile and risky. You acknowledge that you are solely responsible for any gains or losses.
                     {"\n"}- <strong>No Investment Advice:</strong> LocalBuka does not provide financial advice. The ability to transact with crypto is a utility feature, not an investment platform.
                     {"\n"}- <strong>Wallet Security:</strong> You are responsible for the security of your cryptocurrency wallet.
@@ -568,7 +568,7 @@ function Legal({ kind }: { kind: keyof typeof policies }) {
               For questions about these policies, your data, or to access our FAQs Section and Help Desk, contact us at: <br/>
               <strong>Email:</strong> support@localbuka.com <br/>
               <strong>In-App:</strong> Help Desk and Feedback section within the LocalBuka app.<br/><br/>
-              For Account Appeals: If your account has been suspended, please use the appeal process outlined in the in-app notification or contact support@localbuka.com with the subject "Account Appeal."
+              For Account Appeals: If your account has been suspended, please use the appeal process outlined in the in-app notification or contact support@localbuka.com with the subject &quot;Account Appeal.&quot;
             </p>
           </section>
         </div>
@@ -622,7 +622,7 @@ function Login() {
         onSubmit={(e) => {
           e.preventDefault();
           sessionStorage.setItem("cms-preview", "1");
-          location.href = "/cms/posts";
+          window.location.href = "/cms/posts";
         }}
       >
         <h1 className="sr">CMS preview login</h1>
@@ -664,9 +664,9 @@ function CmsBar({ editor = false }: { editor?: boolean }) {
   return (
     <header className="wrap header cms-header">
       {editor ? (
-        <a href="/cms/posts" aria-label="Back to posts">
+        <Link href="/cms/posts" aria-label="Back to posts">
           <ArrowLeft />
-        </a>
+        </Link>
       ) : (
         <Logo />
       )}
@@ -675,7 +675,7 @@ function CmsBar({ editor = false }: { editor?: boolean }) {
         aria-label="Leave CMS preview"
         onClick={() => {
           sessionStorage.removeItem("cms-preview");
-          location.href = "/cms";
+          window.location.href = "/cms";
         }}
       >
         <LogOut />
@@ -704,9 +704,9 @@ function CmsPosts() {
                 onChange={(e) => set(e.target.value)}
               />
             </label>
-            <a href="/cms/editor" className="button">
+            <Link href="/cms/editor" className="button">
               Add a Blog Post
-            </a>
+            </Link>
           </div>
         </div>
         <p className="muted">
@@ -721,10 +721,10 @@ function CmsPosts() {
             )
             .map((p) => (
               <article className="post" key={p.slug}>
-                <a href={"/cms/editor?post=" + encodeURIComponent(p.slug)}>
+                <Link href={"/cms/editor?post=" + encodeURIComponent(p.slug)}>
                   <Img name={p.image} alt={p.alt} />
                   <h3>{p.title}</h3>
-                </a>
+                </Link>
                 <p>{p.body.slice(0, 169)}</p>
                 {drafts.some((d) => d.slug === p.slug) && (
                   <button
@@ -761,7 +761,7 @@ function Editor() {
   const [alt, setAlt] = useState(original?.alt || "");
   const [related, setRelated] = useState<string[]>(original?.related || []);
   const [status, setStatus] = useState("Local preview");
-  const [slug] = useState(original?.slug || `local-${Date.now()}`);
+  const [slug] = useState(original?.slug || "local-draft");
   function save(e: FormEvent) {
     e.preventDefault();
     try {
@@ -881,11 +881,8 @@ function Editor() {
 
 function App() {
   let page: ReactNode;
-  let title = "Page not found";
+  
   if (path.startsWith("/cms")) {
-    if (typeof document !== "undefined") {
-      document.title = "Blog CMS Preview | LocalBuka";
-    }
     if (
       path === "/cms" ||
       (typeof sessionStorage === "undefined" ||
@@ -902,37 +899,21 @@ function App() {
   const key = path.slice(1);
   if (path === "/") {
     page = <Home />;
-    title = "Discover and Dine";
   } else if (path === "/blog") {
     page = <Blog />;
-    title = "Blog";
   } else if (post) {
     page = <Article post={post} />;
-    title = post.title;
   } else if (path === "/team") {
     page = <Team />;
-    title = "Meet Our Team";
   } else if (Object.hasOwn(policies, key)) {
-    title = policies[key as keyof typeof policies];
     page = <Legal kind={key as keyof typeof policies} />;
   } else {
     page = (
       <section className="wrap blog">
         <h1>Page not found</h1>
-        <a href="/">Back to Home</a>
+        <Link href="/">Back to Home</Link>
       </section>
     );
-  }
-  if (typeof document !== "undefined") {
-    document.title = `${title} | LocalBuka`;
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute(
-        "content",
-        path === "/"
-          ? "Find nearby restaurants and bukas, filter by budget, and share your dining discoveries."
-          : `${title} — LocalBuka`,
-      );
   }
   
   return (

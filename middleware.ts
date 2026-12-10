@@ -48,6 +48,7 @@ export function middleware(request: NextRequest) {
       if (hasValidToken) {
         // If already authenticated with a valid, unexpired token, redirect to dashboard
         return NextResponse.redirect(new URL('/secure-admin/dashboard', request.url));
+         return NextResponse.redirect(new URL('/webapp', request.url))
       }
       // If an invalid or expired token is present, purge the bad cookies while showing login
       const response = NextResponse.next();

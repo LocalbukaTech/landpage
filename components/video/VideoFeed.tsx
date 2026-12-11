@@ -13,7 +13,7 @@ import Comments from '@/components/video/comments';
 import {useToggleLike, useToggleSave} from '@/lib/api/services/posts.hooks';
 import {useBatchReportViews} from '@/lib/api/services/insights.hooks';
 import {useRequireAuth} from '@/hooks/useRequireAuth';
-import {ensureHttps} from '@/lib/utils';
+import {ensureHttps, getOptimizedVideoUrl, getVideoThumbnailUrl} from '@/lib/utils';
 import {AdFeedCard} from '@/components/video/AdFeedCard';
 import {AdActionBar} from '@/components/video/AdActionBar';
 
@@ -369,31 +369,34 @@ export function VideoFeed({
         />
       </div>
 
-      {/* Background Preloader for Upcoming Videos & Thumbnails */}
+      {/* Background Preloader: poster images for next 2 items + metadata only for next 1 video */}
       <div className='hidden' aria-hidden='true'>
         {feedItems
-          .slice(currentIndex + 1, currentIndex + 4)
+          .slice(currentIndex + 1, currentIndex + 3)
           .filter((item): item is { type: 'post'; post: Post } => item.type === 'post')
-          .map(({ post: nextPost }) => (
-            <div key={`preload-${nextPost.id}`}>
-              {nextPost.thumbnailUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={ensureHttps(nextPost.thumbnailUrl)}
-                  alt=''
-                  loading='eager'
-                />
-              )}
-              {nextPost.mediaType === 'video' && nextPost.mediaUrl && (
-                <video
-                  src={ensureHttps(nextPost.mediaUrl)}
-                  preload='auto'
-                  muted
-                  playsInline
-                />
-              )}
-            </div>
-          ))}
+          .map(({ post: nextPost }, offset) => {
+            const posterSrc = nextPost.thumbnailUrl
+              ? ensureHttps(nextPost.thumbnailUrl)
+              : nextPost.mediaType === 'video'
+              ? getVideoThumbnailUrl(nextPost)
+              : undefined;
+            return (
+              <div key={`preload-${nextPost.id}`}>
+                {posterSrc && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={posterSrc} alt='' loading='eager' />
+                )}
+                {offset === 0 && nextPost.mediaType === 'video' && nextPost.mediaUrl && (
+                  <video
+                    src={getOptimizedVideoUrl(nextPost.mediaUrl)}
+                    preload='metadata'
+                    muted
+                    playsInline
+                  />
+                )}
+              </div>
+            );
+          })}
       </div>
     </div>
   );

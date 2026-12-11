@@ -13,6 +13,7 @@ import {
   deriveVideoPosterUrl,
   isVideoMediaUrl,
 } from '@/components/community/CommunityPostFormatting';
+import { getOptimizedVideoUrl } from '@/lib/utils';
 import { getMediaBlobUrl } from '@/lib/storage/media-storage';
 import {
   useCommunityFeed,
@@ -1189,11 +1190,14 @@ export function CommunityPostFeed({
                       <div className='relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-4 bg-zinc-800'>
                         {isVideoMediaUrl(post.image, (post as any).mediaType) || post.image.startsWith('blob:') ? (
                           <video
-                            src={post.image}
+                            src={getOptimizedVideoUrl(post.image)}
                             poster={deriveVideoPosterUrl(post.image)}
                             controls
                             playsInline
-                            preload='metadata'
+                            width={720}
+                            height={540}
+                            preload={index === 0 ? 'metadata' : 'none'}
+                            {...(index > 0 ? ({ loading: 'lazy' } as any) : {})}
                             className='h-full w-full object-cover'
                           />
                         ) : (

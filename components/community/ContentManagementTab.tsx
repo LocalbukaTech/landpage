@@ -30,7 +30,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { CommunityPost } from "./types";
-import { StructuredPostContent } from "./CommunityPostFormatting";
+import {
+  StructuredPostContent,
+  deriveVideoPosterUrl,
+} from "./CommunityPostFormatting";
+import { getOptimizedVideoUrl } from "@/lib/utils";
 import {
   useCreateCommunityPost,
   useUpdateCommunityPost,
@@ -1683,10 +1687,14 @@ export function ContentManagementTab({
                       post.mediaUrl.toLowerCase().includes(".m4v") ||
                       post.mediaUrl.startsWith("blob:") ? (
                         <video
-                          src={post.mediaUrl}
+                          src={getOptimizedVideoUrl(post.mediaUrl)}
+                          poster={deriveVideoPosterUrl(post.mediaUrl)}
                           controls
                           playsInline
-                          preload="metadata"
+                          width={720}
+                          height={540}
+                          preload="none"
+                          {...({ loading: "lazy" } as any)}
                           className="h-full w-full object-cover"
                         />
                       ) : (

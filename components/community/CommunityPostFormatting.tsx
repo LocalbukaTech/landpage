@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Play, AtSign } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getOptimizedVideoUrl, getVideoThumbnailUrl } from "@/lib/utils";
 
 export function normalizeCommunityMediaUrl(url?: string | null): string {
   if (!url || typeof url !== "string") return "";
@@ -32,14 +32,7 @@ export function isVideoMediaUrl(
 export function deriveVideoPosterUrl(url?: string | null): string | undefined {
   const clean = normalizeCommunityMediaUrl(url);
   if (!clean) return undefined;
-  if (clean.includes("res.cloudinary.com") && clean.includes("/video/upload/")) {
-    const withTransform = clean.replace(
-      "/video/upload/",
-      "/video/upload/so_0,f_jpg,q_auto/"
-    );
-    return withTransform.replace(/\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i, ".jpg$2");
-  }
-  return undefined;
+  return getVideoThumbnailUrl({ mediaUrl: clean, mediaType: "video" });
 }
 
 export interface ParsedPostContent {
@@ -269,6 +262,31 @@ export function CommunityMediaPreview({
   }
 
   if (isVideo) {
+    if (posterUrl && failedSrc !== posterUrl) {
+      return (
+        <div className={cn("relative h-full w-full bg-zinc-900 overflow-hidden", className)}>
+          <Image
+            src={posterUrl}
+            alt=""
+            fill
+            unoptimized
+            sizes={sizes}
+            onError={() => setFailedSrc(posterUrl)}
+            className={cn(
+              "object-cover group-hover:scale-105 transition-transform duration-300",
+              blurred && "blur-[2px] brightness-75"
+            )}
+          />
+          {showVideoBadge && (
+            <div className="absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/70 backdrop-blur-sm border border-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#FFC533]">
+              <Play className="h-2.5 w-2.5 fill-current" />
+              <span>Video</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     if (failedVideoSrc === cleanSrc && !posterUrl) {
       return (
         <div
@@ -287,18 +305,22 @@ export function CommunityMediaPreview({
       );
     }
 
-    const videoSrcWithTime = cleanSrc.includes("#")
-      ? cleanSrc
-      : `${cleanSrc}#t=0.1`;
+    const optimizedVideoSrc = getOptimizedVideoUrl(cleanSrc);
+    const videoSrcWithTime = optimizedVideoSrc.includes("#")
+      ? optimizedVideoSrc
+      : `${optimizedVideoSrc}#t=0.1`;
 
     return (
       <div className={cn("relative h-full w-full bg-zinc-900 overflow-hidden", className)}>
         <video
           src={videoSrcWithTime}
           poster={posterUrl}
+          width={400}
+          height={300}
           muted
           playsInline
           preload="metadata"
+          {...({ loading: "lazy" } as any)}
           onError={() => setFailedVideoSrc(cleanSrc)}
           className={cn(
             "h-full w-full object-cover pointer-events-none",

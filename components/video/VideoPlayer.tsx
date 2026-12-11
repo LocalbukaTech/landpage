@@ -5,7 +5,7 @@ import { Volume2, VolumeX, MoreHorizontal, Play, Pause, ChevronLeft, ChevronRigh
 import { useRouter } from 'next/navigation';
 import type { Post } from '@/types/post';
 import { VideoOverlay } from '@/components/video/VideoOverlay';
-import { cn, ensureHttps } from '@/lib/utils';
+import { cn, ensureHttps, getOptimizedVideoUrl, getVideoThumbnailUrl } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import { useDeletePost, useArchivePost, useUnarchivePost } from '@/lib/api/services/posts.hooks';
 import { useToast } from '@/hooks/use-toast';
@@ -386,13 +386,15 @@ export function VideoPlayer({
       {isVideo ? (
         <video
           ref={videoRef}
-          src={ensureHttps(post.mediaUrl)}
-          poster={post.thumbnailUrl ? ensureHttps(post.thumbnailUrl) : undefined}
+          src={getOptimizedVideoUrl(post.mediaUrl)}
+          poster={getVideoThumbnailUrl(post)}
+          width={720}
+          height={1280}
           className='w-full h-full object-cover'
           loop
           muted={isMuted}
           playsInline
-          preload='auto'
+          preload={isActive ? 'auto' : 'metadata'}
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
           onWaiting={() => setIsBuffering(true)}

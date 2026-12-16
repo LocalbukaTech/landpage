@@ -73,7 +73,7 @@ export function FooterMew() {
                 </li>
                 <li>
                   <Link
-                    href='/rewards'
+                    href='/ambassadorship'
                     className='text-white hover:text-[#FFC727] transition-colors leading-snug block'
                   >
                     Ambassadorship

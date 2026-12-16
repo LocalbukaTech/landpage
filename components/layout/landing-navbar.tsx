@@ -31,7 +31,7 @@ export function LandingNavbar() {
   const navLinks = [
     { label: 'About Us', href: '/about' },
     { label: 'Contact Us', href: '/contact' },
-    { label: 'Ambassadorship Program', href: '/rewards' },
+    { label: 'Ambassadorship Program', href: '/ambassadorship' },
     { label: 'Meet the team', href: '/team' },
   ];
 

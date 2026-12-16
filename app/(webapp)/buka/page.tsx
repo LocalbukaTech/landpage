@@ -71,32 +71,34 @@ export default function BukaPage() {
   const router = useRouter();
   const { requireAuth } = useRequireAuth();
   const { lat, lng, loading: loadingGeo } = useGeolocation();
-  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka_christmas.webp?v=xmas2')");
+  // The Christmas hero plays once as a video (MP4/H.264 plays the same in
+  // Safari, Chrome and Firefox) and then rests on its final frame. If the
+  // browser blocks autoplay (e.g. iOS Low Power Mode), show the final still.
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [showHeroStill, setShowHeroStill] = useState(false);
   const [isNavigatingBack, setIsNavigatingBack] = useState(false);
   const backFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     router.prefetch('/');
-    // Hold on the final Christmas still once the animation has played through.
-    // The countdown starts only after the animation has loaded, so slow
-    // connections still see the full sequence.
-    const HERO_ANIMATION_MS = 11100; // 87 frames × 40ms + 380 frames × 20ms
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const heroAnimation = new window.Image();
-    heroAnimation.onload = () => {
-      timer = setTimeout(() => {
-        setHeroBgUrl("url('/images/buka_hero_christmas.png?v=xmas2')");
-      }, HERO_ANIMATION_MS);
-    };
-    heroAnimation.src = '/images/buka_christmas.webp?v=xmas2';
     return () => {
-      heroAnimation.onload = null;
-      if (timer) clearTimeout(timer);
       if (backFallbackTimerRef.current) {
         clearTimeout(backFallbackTimerRef.current);
       }
     };
   }, [router]);
+
+  // Only load the video where the desktop hero is shown (it is hidden below md).
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video || !window.matchMedia('(min-width: 768px)').matches) return;
+    video.src = '/videos/buka_christmas.mp4';
+    video.muted = true;
+    const played = video.play();
+    if (played && typeof played.catch === 'function') {
+      played.catch(() => setShowHeroStill(true));
+    }
+  }, []);
 
   const handleGoBack = useCallback(() => {
     if (isNavigatingBack) return;
@@ -276,9 +278,22 @@ export default function BukaPage() {
           {/* Hero Section */}
           <section className='relative w-full overflow-hidden h-[60vh] md:h-[90vh]'>
             <div
-              className='absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000'
-              style={{ backgroundImage: heroBgUrl }}
+              className='absolute inset-0 bg-cover bg-center bg-no-repeat'
+              style={{ backgroundImage: "url('/images/buka_hero_christmas.jpg')" }}
             />
+            {!showHeroStill && (
+              <video
+                ref={heroVideoRef}
+                className='absolute inset-0 h-full w-full object-cover'
+                poster='/images/buka_christmas_poster.jpg'
+                muted
+                playsInline
+                preload='auto'
+                disablePictureInPicture
+                aria-hidden='true'
+                onError={() => setShowHeroStill(true)}
+              />
+            )}
             <div className='absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent' />
 
             <button

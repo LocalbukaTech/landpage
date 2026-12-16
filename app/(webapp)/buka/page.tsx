@@ -71,17 +71,27 @@ export default function BukaPage() {
   const router = useRouter();
   const { requireAuth } = useRequireAuth();
   const { lat, lng, loading: loadingGeo } = useGeolocation();
-  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka.gif?v=classic')");
+  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka_christmas.webp?v=xmas2')");
   const [isNavigatingBack, setIsNavigatingBack] = useState(false);
   const backFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     router.prefetch('/');
-    const timer = setTimeout(() => {
-      setHeroBgUrl("url('/images/buka_hero.png?v=classic')");
-    }, 3000); // Adjust this value to match your GIF duration
+    // Hold on the final Christmas still once the animation has played through.
+    // The countdown starts only after the animation has loaded, so slow
+    // connections still see the full sequence.
+    const HERO_ANIMATION_MS = 11100; // 87 frames × 40ms + 380 frames × 20ms
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const heroAnimation = new window.Image();
+    heroAnimation.onload = () => {
+      timer = setTimeout(() => {
+        setHeroBgUrl("url('/images/buka_hero_christmas.png?v=xmas2')");
+      }, HERO_ANIMATION_MS);
+    };
+    heroAnimation.src = '/images/buka_christmas.webp?v=xmas2';
     return () => {
-      clearTimeout(timer);
+      heroAnimation.onload = null;
+      if (timer) clearTimeout(timer);
       if (backFallbackTimerRef.current) {
         clearTimeout(backFallbackTimerRef.current);
       }
@@ -120,7 +130,7 @@ export default function BukaPage() {
       router.push(fallbackTarget);
     }
 
-    // Failsafe: if soft navigation stalls behind heavy hero media (e.g. 23MB buka.gif),
+    // Failsafe: if soft navigation stalls behind heavy hero media (e.g. the animated hero),
     // force a hard navigation so the user isn't stuck waiting ~10s with no response.
     backFallbackTimerRef.current = setTimeout(() => {
       if (window.location.pathname === '/buka') {

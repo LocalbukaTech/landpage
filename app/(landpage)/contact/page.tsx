@@ -226,7 +226,7 @@ export default function ContactPage() {
             className="hidden md:flex items-center gap-9 text-[15px] font-medium"
           >
             <Link
-              href="/about"
+              href="/about-us"
               className="text-[#111827] hover:text-[#FFC727] transition-colors focus-visible:outline-2 focus-visible:outline-[#0A1E44] focus-visible:outline-offset-4 rounded"
             >
               About Us
@@ -270,7 +270,7 @@ export default function ContactPage() {
               className="md:hidden overflow-hidden border-t border-gray-100 bg-white px-4 py-4 flex flex-col gap-3"
             >
               <Link
-                href="/about"
+                href="/about-us"
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-2 text-base font-medium text-[#111827] hover:text-[#EAB308]"
               >

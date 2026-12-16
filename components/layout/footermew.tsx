@@ -49,7 +49,7 @@ export function FooterMew() {
               <ul className='space-y-3.5 text-sm font-medium'>
                 <li>
                   <Link
-                    href='/about'
+                    href='/about-us'
                     className='text-white hover:text-[#FFC727] transition-colors'
                   >
                     About us
@@ -100,7 +100,7 @@ export function FooterMew() {
                 </li>
                 <li>
                   <Link
-                    href='/buka/my-restaurant'
+                    href='/buka'
                     className='text-white hover:text-[#FFC727] transition-colors'
                   >
                     For restaurants
@@ -117,7 +117,7 @@ export function FooterMew() {
               <ul className='space-y-3.5 text-sm font-medium'>
                 <li>
                   <Link
-                    href='/privacy'
+                    href='/privacy#terms-of-service'
                     className='text-white hover:text-[#FFC727] transition-colors'
                   >
                     Terms &amp; Policies

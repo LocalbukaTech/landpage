@@ -29,7 +29,7 @@ export function LandingNavbar() {
   const firstName = user?.fullName?.split(' ')[0] || 'User';
 
   const navLinks = [
-    { label: 'About Us', href: '/about' },
+    { label: 'About Us', href: '/about-us' },
     { label: 'Contact Us', href: '/contact' },
     { label: 'Ambassadorship Program', href: '/ambassadorship' },
     { label: 'Meet the team', href: '/team' },

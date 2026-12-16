@@ -176,7 +176,7 @@ export const SIDEBAR_NAV_ITEMS: NavItemConfig[] = [
 
 export const FOOTER_LINKS = [
   { label: 'Company', href: '/company' },
-  { label: 'About Us', href: '/about' },
+  { label: 'About Us', href: '/about-us' },
   { label: 'Contact Us', href: '/contact' },
   { label: 'Blogs', href: '/blog' },
   { label: 'Terms & Policies', href: '/privacy' },

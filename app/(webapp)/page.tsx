@@ -464,7 +464,7 @@ function LocalBukaEditorialSection() {
       </p>
 
       <nav aria-label='Essential Platform & Policy Links'>
-        <Link href='/about'>About Us</Link>
+        <Link href='/about-us'>About Us</Link>
         <Link href='/contact'>Contact Us</Link>
         <Link href='/blog'>Culinary Blog &amp; Articles</Link>
         <Link href='/buka'>Explore Restaurants &amp; Bukas</Link>

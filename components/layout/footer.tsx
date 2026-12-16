@@ -102,7 +102,7 @@ export function Footer() {
           {/* Quick links */}
           <div className='md:col-span-2 flex flex-col gap-5 md:items-start'>
             <Link
-              href='/about'
+              href='/about-us'
               className='text-base hover:text-primary transition-colors'
             >
               About Us

@@ -9,6 +9,7 @@ import {
   MessageSquareText,
   Building2,
   Ticket,
+  Handshake,
   LucideIcon,
 } from 'lucide-react';
 import { IconType } from 'react-icons';
@@ -98,5 +99,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     name: 'Support Tickets',
     href: '/secure-admin/tickets',
     icon: Ticket,
+  },
+  {
+    name: 'Ambassadors',
+    href: '/secure-admin/ambassadors',
+    icon: Handshake,
   },
 ];

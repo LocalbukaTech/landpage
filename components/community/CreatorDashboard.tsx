@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Plus } from "lucide-react";
+import Image from "next/image";
+import { Plus, Camera, Loader2 } from "lucide-react";
 import { DashboardTab, CommunityPost } from "./types";
 import { OverviewTab } from "./OverviewTab";
 import { ContentManagementTab } from "./ContentManagementTab";
@@ -9,9 +10,14 @@ import { MembersTab } from "./MembersTab";
 import { MonetizationTab } from "./MonetizationTab";
 import { SettingsTab } from "./SettingsTab";
 import { CommunityInviteBar } from "./CommunityInviteBar";
+import { GalleryPickerModal } from "./modals/GalleryPickerModal";
 import type { CreatorCommunityFormData } from "./CreatorCommunityForm";
 import { useAuth } from "@/context/AuthContext";
-import { useCommunityFeed } from "@/lib/api/services/community.hooks";
+import {
+  useCommunityFeed,
+  useUpdateCommunity,
+} from "@/lib/api/services/community.hooks";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { getMediaBlobUrl } from "@/lib/storage/media-storage";
 
@@ -94,7 +100,10 @@ export function CreatorDashboard({
   onDeleteCommunity,
 }: CreatorDashboardProps) {
   const { user: authUser } = useAuth();
+  const { toast } = useToast();
+  const updateCommunityMutation = useUpdateCommunity();
   const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
+  const [isCoverPickerOpen, setIsCoverPickerOpen] = useState(false);
 
   const realAuthorName =
     authUser?.fullName ||
@@ -228,6 +237,32 @@ export function CreatorDashboard({
           .replace(/^-|-$/g, "")
       : "");
 
+  const currentCoverImage =
+    normalizeMediaUrl(community?.coverImage || community?.avatar) ||
+    "/images/community/cover-1.jpg";
+
+  const handleQuickCoverChange = async (nextUrl: string) => {
+    if (!effectiveCommunitySlug) return;
+    try {
+      await updateCommunityMutation.mutateAsync({
+        idOrSlug: effectiveCommunitySlug,
+        data: { coverImage: nextUrl, avatar: nextUrl },
+      });
+      onUpdateCommunity?.({ coverImage: nextUrl, avatar: nextUrl });
+      toast({
+        title: "Cover photo updated",
+        description: "Your community cover image is now live.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Failed to update cover photo",
+        description:
+          err?.response?.data?.message || err?.message || "Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Fetch authoritative published posts for this community from the live backend
   const { data: liveFeedData, isLoading: isLoadingFeed } = useCommunityFeed(
     effectiveCommunitySlug,
@@ -328,51 +363,89 @@ export function CreatorDashboard({
 
   return (
     <div className="w-full text-white">
-      {/* Desktop Header (Hidden on mobile to match clean Figma Dashboard layout) */}
+      {/* Desktop Header */}
       <div className="hidden md:block mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              Creator management dashboard
-            </h1>
-            {community?.name && (
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/60 mt-1">
-                <span>Managing:</span>
-                {managedCommunities && managedCommunities.length > 1 && onSelectCommunity ? (
-                  <select
-                    value={effectiveCommunitySlug}
-                    onChange={(e) => onSelectCommunity(e.target.value)}
-                    aria-label="Select community to manage"
-                    className="rounded-lg bg-[#252525] border border-[#f5c94d]/40 px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#f5c94d] focus:outline-none focus:border-[#f5c94d] cursor-pointer"
-                  >
-                    {managedCommunities.map((item) => (
-                      <option key={item.id} value={item.slug} className="bg-[#1c1c1d] text-white">
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => setIsCoverPickerOpen(true)}
+              disabled={updateCommunityMutation.isPending}
+              title="Change community cover photo"
+              aria-label="Change community cover photo"
+              className="relative h-14 w-14 shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-[#252525] group cursor-pointer disabled:opacity-60"
+            >
+              <Image
+                src={currentCoverImage}
+                alt={community?.name || "Community cover"}
+                fill
+                sizes="56px"
+                className="object-cover transition-transform duration-200 group-hover:scale-105"
+              />
+              <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                {updateCommunityMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#FFC533]" />
                 ) : (
-                  <span className="font-semibold text-[#f5c94d]">
-                    {community.name}
-                  </span>
+                  <Camera className="h-4 w-4 text-[#FFC533]" />
                 )}
-                <span>·</span>
-                <span>
-                  {isFreeCommunity
-                    ? "Free Community"
-                    : `₦${Math.max(2000, community.pricePerMonth || 2000).toLocaleString("en-NG")}/${
-                        community.billingSchedule === "yearly"
-                          ? "yr"
-                          : community.billingSchedule === "quarterly"
-                          ? "qtr"
-                          : "mo"
-                      }`}
-                </span>
-              </div>
-            )}
+              </span>
+            </button>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                Creator management dashboard
+              </h1>
+              {community?.name && (
+                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-white/60 mt-1">
+                  <span>Managing:</span>
+                  {managedCommunities && managedCommunities.length > 1 && onSelectCommunity ? (
+                    <select
+                      value={effectiveCommunitySlug}
+                      onChange={(e) => onSelectCommunity(e.target.value)}
+                      aria-label="Select community to manage"
+                      className="rounded-lg bg-[#252525] border border-[#f5c94d]/40 px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#f5c94d] focus:outline-none focus:border-[#f5c94d] cursor-pointer"
+                    >
+                      {managedCommunities.map((item) => (
+                        <option key={item.id} value={item.slug} className="bg-[#1c1c1d] text-white">
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="font-semibold text-[#f5c94d]">
+                      {community.name}
+                    </span>
+                  )}
+                  <span>·</span>
+                  <span>
+                    {isFreeCommunity
+                      ? "Free Community"
+                      : `₦${Math.max(2000, community.pricePerMonth || 2000).toLocaleString("en-NG")}/${
+                          community.billingSchedule === "yearly"
+                            ? "yr"
+                            : community.billingSchedule === "quarterly"
+                            ? "qtr"
+                            : "mo"
+                        }`}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setIsCoverPickerOpen(true)}
+              disabled={updateCommunityMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/15 hover:border-[#f5c94d]/40 transition-all cursor-pointer disabled:opacity-60"
+            >
+              {updateCommunityMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FFC533]" />
+              ) : (
+                <Camera className="h-3.5 w-3.5 text-[#FFC533]" />
+              )}
+              <span>Change Photo</span>
+            </button>
             {effectiveCommunitySlug && (
               <CommunityInviteBar
                 communitySlug={effectiveCommunitySlug}
@@ -393,6 +466,51 @@ export function CreatorDashboard({
           </div>
         </div>
         <div className="mt-3 border-b border-white/10" />
+      </div>
+
+      {/* Mobile Quick Identity & Photo Bar (so creators can change cover photo without opening Settings) */}
+      <div className="md:hidden mb-4 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#18181b] px-3.5 py-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setIsCoverPickerOpen(true)}
+            disabled={updateCommunityMutation.isPending}
+            aria-label="Change community cover photo"
+            className="relative h-10 w-10 shrink-0 rounded-xl overflow-hidden border border-white/15 bg-[#252525] cursor-pointer"
+          >
+            <Image
+              src={currentCoverImage}
+              alt={community?.name || "Community cover"}
+              fill
+              sizes="40px"
+              className="object-cover"
+            />
+            <span className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 border border-white/20">
+              <Camera className="h-2.5 w-2.5 text-[#FFC533]" />
+            </span>
+          </button>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white truncate">
+              {community?.name || "My Community"}
+            </p>
+            <p className="text-[11px] text-white/55">
+              {isFreeCommunity ? "Free Community" : "Paid Community"}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsCoverPickerOpen(true)}
+          disabled={updateCommunityMutation.isPending}
+          className="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/15 cursor-pointer disabled:opacity-60"
+        >
+          {updateCommunityMutation.isPending ? (
+            <Loader2 className="h-3 w-3 animate-spin text-[#FFC533]" />
+          ) : (
+            <Camera className="h-3 w-3 text-[#FFC533]" />
+          )}
+          <span>Change Photo</span>
+        </button>
       </div>
 
       {/* Tabs Row (Matches Figma top scrollable dashboard pills on mobile) */}
@@ -478,6 +596,15 @@ export function CreatorDashboard({
           />
         )}
       </div>
+      {/* Direct Gallery Picker Modal from Dashboard Header */}
+      <GalleryPickerModal
+        isOpen={isCoverPickerOpen}
+        onClose={() => setIsCoverPickerOpen(false)}
+        selectedImage={currentCoverImage}
+        onSelectImage={(nextUrl) => {
+          void handleQuickCoverChange(nextUrl);
+        }}
+      />
     </div>
   );
 }

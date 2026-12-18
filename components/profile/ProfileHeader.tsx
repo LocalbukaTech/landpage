@@ -504,6 +504,17 @@ export function ProfileHeader({
               >
                 <IoMdShareAlt size={18} className='text-white' />
               </button>
+              {!isOtherProfile && (
+                <button
+                  type='button'
+                  onClick={openEditProfileModal}
+                  aria-label='Edit Profile'
+                  title='Edit Profile'
+                  className='p-1.5 hover:bg-white/10 rounded-full transition-colors cursor-pointer border-none bg-transparent flex items-center justify-center text-white/85 hover:text-[#FBBE15]'
+                >
+                  <Pencil size={15} />
+                </button>
+              )}
             </div>
             {!isOtherProfile ? (
               <Link
@@ -581,7 +592,7 @@ export function ProfileHeader({
           )}
 
           {/* Follow / Unblock Button */}
-          {isOtherProfile ? (
+          {isOtherProfile && (
             isBlocked ? (
               <button
                 onClick={handleUnblock}
@@ -600,23 +611,6 @@ export function ProfileHeader({
                 {isFollowing ? 'Following' : 'Follow'}
               </button>
             )
-          ) : (
-            <div className='flex flex-wrap items-center gap-2 mt-2'>
-              <button
-                type='button'
-                onClick={openEditProfileModal}
-                className='inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer border-none bg-[#FBBE15] text-[#1a1a1a] hover:bg-[#e5ab13] shadow-sm'>
-                <Pencil size={13} />
-                <span>Edit Profile</span>
-              </button>
-              <button
-                type='button'
-                onClick={handleAvatarClick}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer border border-white/15 bg-white/5 text-white hover:bg-white/10'>
-                <Camera size={13} className='text-[#FBBE15]' />
-                <span>Change Photo</span>
-              </button>
-            </div>
           )}
 
           {/* Stats */}

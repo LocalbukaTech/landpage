@@ -39,15 +39,15 @@ export function LandingNavbar() {
     <header
       className={`sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300 flex justify-center py-4 px-4 ${
         isScrolled
-          ? 'bg-[#FDF9ED]/95 backdrop-blur-md shadow-xs'
+          ? 'bg-[#FDF9ED]/95 dark:bg-[#0B0F19]/95 backdrop-blur-md shadow-xs'
           : 'bg-transparent'
       }`}
     >
-      <nav className='bg-white shadow-sm border border-gray-100 rounded-2xl px-6 lg:px-8 max-w-6xl w-full'>
+      <nav className='bg-white dark:bg-[#111827] shadow-sm border border-gray-100 dark:border-white/10 rounded-2xl px-6 lg:px-8 max-w-6xl w-full transition-colors duration-300'>
         <div className='flex items-center justify-between h-16 md:h-20'>
           {/* Left: Logo + Brand Name */}
           <Link href='/' className='flex items-center gap-2'>
-            <span className='font-display text-xl md:text-2xl text-[#0A1E44] font-bold'>
+            <span className='font-display text-xl md:text-2xl text-[#0A1E44] dark:text-white font-bold'>
               LocalBuka
             </span>
             <Image
@@ -68,7 +68,7 @@ export function LandingNavbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className='text-[#0A1E44] text-sm font-semibold hover:text-[#FFC727] transition-colors'
+                  className='text-[#0A1E44] dark:text-zinc-200 text-sm font-semibold hover:text-[#FFC727] dark:hover:text-[#FFC727] transition-colors'
                 >
                   {link.label}
                 </Link>
@@ -79,9 +79,9 @@ export function LandingNavbar() {
             <div className='flex items-center gap-3'>
               {isAuthenticated && user ? (
                 <div className='flex items-center gap-3'>
-                  <div className='flex items-center gap-2 px-3 py-2 bg-[#FDFBF7] rounded-lg'>
+                  <div className='flex items-center gap-2 px-3 py-2 bg-[#FDFBF7] dark:bg-white/10 rounded-lg'>
                     <UserIcon className='w-4 h-4 text-[#FFC727]' />
-                    <span className='text-sm font-medium text-[#0A1E44]'>
+                    <span className='text-sm font-medium text-[#0A1E44] dark:text-white'>
                       Welcome, <span className='text-[#FFC727]'>{firstName}</span>
                     </span>
                   </div>
@@ -89,7 +89,7 @@ export function LandingNavbar() {
                     type='button'
                     onClick={handleLogout}
                     aria-label='Log out'
-                    className='text-gray-500 hover:text-red-500 transition-colors p-2 cursor-pointer'
+                    className='text-gray-500 dark:text-zinc-400 hover:text-red-500 transition-colors p-2 cursor-pointer'
                   >
                     <LogOut className='w-4 h-4' />
                   </button>
@@ -99,7 +99,7 @@ export function LandingNavbar() {
                   <button
                     type='button'
                     onClick={() => router.push('/signin')}
-                    className='text-sm font-bold text-[#0A1E44] hover:bg-gray-50 px-4 py-2 rounded-xl transition-colors border border-gray-200 cursor-pointer'
+                    className='text-sm font-bold text-[#0A1E44] dark:text-white hover:bg-gray-50 dark:hover:bg-white/10 px-4 py-2 rounded-xl transition-colors border border-gray-200 dark:border-white/15 cursor-pointer'
                   >
                     Login
                   </button>

@@ -192,7 +192,7 @@ function LiveSpotCard({
       direction='up'
       delay={Math.min(index * 0.06, 0.35)}
       duration={0.5}
-      className='bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 group cursor-pointer hover:shadow-md transition-all h-full flex flex-col relative'
+      className='bg-white dark:bg-[#16171C] rounded-2xl overflow-hidden shadow-sm border border-gray-100 dark:border-white/10 group cursor-pointer hover:shadow-md transition-all h-full flex flex-col relative'
     >
       {isOpening && (
         <div className='absolute inset-0 z-20 bg-black/40 backdrop-blur-[1px] flex items-center justify-center'>
@@ -201,7 +201,7 @@ function LiveSpotCard({
       )}
 
       {/* Image Container */}
-      <div className='relative h-48 w-full bg-[#0A1E44]/5 shrink-0 overflow-hidden'>
+      <div className='relative h-48 w-full bg-[#0A1E44]/5 dark:bg-white/5 shrink-0 overflow-hidden'>
         {imageSrc ? (
           <Image
             src={imageSrc}
@@ -212,7 +212,7 @@ function LiveSpotCard({
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <div className='w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0A1E44]/10 to-[#FFC727]/20 text-[#0A1E44]/50'>
+          <div className='w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0A1E44]/10 to-[#FFC727]/20 text-[#0A1E44]/50 dark:text-zinc-400'>
             <UtensilsCrossed className='w-10 h-10 mb-1' />
             <span className='text-[11px] font-medium'>LocalBuka Spot</span>
           </div>
@@ -220,7 +220,7 @@ function LiveSpotCard({
 
         {/* Rating Badge */}
         {rating > 0 && (
-          <div className='absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 text-sm font-bold text-[#0A1E44] shadow-xs'>
+          <div className='absolute top-3 left-3 bg-white/95 dark:bg-[#121318]/90 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 text-sm font-bold text-[#0A1E44] dark:text-white shadow-xs'>
             <Star className='w-3.5 h-3.5 fill-[#FFC727] text-[#FFC727]' />
             {rating.toFixed(1)}
           </div>
@@ -235,7 +235,7 @@ function LiveSpotCard({
           className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             isWishlisted
               ? 'bg-[#FFC727] text-[#0A1E44]'
-              : 'bg-white/90 backdrop-blur-sm hover:bg-white text-gray-500 hover:text-red-500'
+              : 'bg-white/90 dark:bg-[#121318]/85 backdrop-blur-sm hover:bg-white dark:hover:bg-[#1E2028] text-gray-500 dark:text-zinc-300 hover:text-red-500'
           }`}
         >
           {isTogglingSave ? (
@@ -250,20 +250,20 @@ function LiveSpotCard({
 
       {/* Content */}
       <div className='p-4 flex flex-col flex-1'>
-        <h4 className='text-base font-bold text-[#0A1E44] truncate'>
+        <h4 className='text-base font-bold text-[#0A1E44] dark:text-white truncate'>
           {restaurant.name}
         </h4>
-        <div className='flex items-center gap-1.5 text-xs text-gray-500 mt-1 mb-3 truncate'>
+        <div className='flex items-center gap-1.5 text-xs text-gray-500 dark:text-zinc-400 mt-1 mb-3 truncate'>
           {priceLabel && (
             <>
-              <span className='font-bold text-[#0A1E44]'>{priceLabel}</span>
+              <span className='font-bold text-[#0A1E44] dark:text-[#FFC727]'>{priceLabel}</span>
               <span>·</span>
             </>
           )}
           <span className='capitalize truncate'>{tagSummary}</span>
         </div>
 
-        <div className='mt-auto flex flex-col gap-1.5 text-xs text-gray-500'>
+        <div className='mt-auto flex flex-col gap-1.5 text-xs text-gray-500 dark:text-zinc-400'>
           <div className='flex items-center gap-1.5 min-w-0'>
             <MapPin className='w-3.5 h-3.5 text-[#FFC727] shrink-0' />
             <span className='truncate'>{distanceLabel}</span>
@@ -465,15 +465,15 @@ export function MealExplorerSection() {
   ];
 
   return (
-    <section id='discover' className='bg-[#FDFBF7] py-24'>
+    <section id='discover' className='bg-[#FDFBF7] dark:bg-[#0D0E11] py-24 transition-colors duration-300'>
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
         {/* Header */}
         <div className='text-center max-w-3xl mx-auto mb-12'>
           <Reveal direction='up' duration={0.6}>
-            <h2 className='text-[#0A1E44] text-4xl md:text-5xl font-bold mb-4'>
+            <h2 className='text-[#0A1E44] dark:text-white text-4xl md:text-5xl font-bold mb-4'>
               Find your next meal near you
             </h2>
-            <p className='text-gray-600 text-lg'>
+            <p className='text-gray-600 dark:text-zinc-300 text-lg'>
               Discover local food, compare your options, and see what people are
               recommending.
             </p>
@@ -489,10 +489,10 @@ export function MealExplorerSection() {
         >
           <form
             onSubmit={handleSearchSubmit}
-            className='bg-white p-2 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row items-center gap-2'
+            className='bg-white dark:bg-[#16171C] p-2 rounded-2xl shadow-sm border border-gray-200 dark:border-white/10 flex flex-col md:flex-row items-center gap-2'
           >
             {/* Search Input */}
-            <div className='flex items-center flex-1 w-full px-4 py-2 border-b md:border-b-0 md:border-r border-gray-200'>
+            <div className='flex items-center flex-1 w-full px-4 py-2 border-b md:border-b-0 md:border-r border-gray-200 dark:border-white/10'>
               <Search className='text-gray-400 w-5 h-5 mr-3 shrink-0' />
               <label htmlFor='landing-meal-search' className='sr-only'>
                 Search meals or restaurants
@@ -503,7 +503,7 @@ export function MealExplorerSection() {
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder='Search meals or spots, e.g. jollof, suya, shawarma...'
-                className='w-full outline-none text-gray-700 bg-transparent text-sm'
+                className='w-full outline-none text-gray-700 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500 bg-transparent text-sm'
               />
             </div>
 
@@ -514,7 +514,7 @@ export function MealExplorerSection() {
                 onClick={handleUseMyLocation}
                 title='Use my current location'
                 aria-label='Use my current location'
-                className='text-[#0A1E44] hover:text-[#FFC727] mr-3 shrink-0 cursor-pointer'
+                className='text-[#0A1E44] dark:text-[#FFC727] hover:text-[#FFC727] mr-3 shrink-0 cursor-pointer'
               >
                 <LocateFixed className='w-5 h-5' />
               </button>
@@ -527,7 +527,7 @@ export function MealExplorerSection() {
                 value={locationInput}
                 onChange={(e) => setLocationInput(e.target.value)}
                 placeholder='Use my location or type a city (e.g. Lagos)'
-                className='w-full outline-none text-gray-700 bg-transparent text-sm'
+                className='w-full outline-none text-gray-700 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500 bg-transparent text-sm'
               />
             </div>
 
@@ -557,8 +557,8 @@ export function MealExplorerSection() {
                 onClick={() => setActiveFilter(filter.id)}
                 className={`px-6 py-2 rounded-full border font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#0A1E44] border-[#0A1E44] text-white'
-                    : 'bg-white border-gray-300 text-gray-700 hover:border-[#0A1E44] hover:text-[#0A1E44]'
+                    ? 'bg-[#0A1E44] border-[#0A1E44] text-white dark:bg-[#FFC727] dark:border-[#FFC727] dark:text-[#0A1E44]'
+                    : 'bg-white dark:bg-[#16171C] border-gray-300 dark:border-white/15 text-gray-700 dark:text-zinc-200 hover:border-[#0A1E44] dark:hover:border-[#FFC727] hover:text-[#0A1E44] dark:hover:text-[#FFC727]'
                 }`}
               >
                 {filter.label}
@@ -574,7 +574,7 @@ export function MealExplorerSection() {
                 setSubmittedQuery('');
                 setSubmittedCity('');
               }}
-              className='px-5 py-2 rounded-full border border-dashed border-gray-400 text-gray-600 hover:text-[#0A1E44] text-sm font-medium bg-transparent cursor-pointer'
+              className='px-5 py-2 rounded-full border border-dashed border-gray-400 dark:border-zinc-600 text-gray-600 dark:text-zinc-300 hover:text-[#0A1E44] dark:hover:text-white text-sm font-medium bg-transparent cursor-pointer'
             >
               Clear search
             </button>
@@ -584,7 +584,7 @@ export function MealExplorerSection() {
         {/* Popular Near You Live Grid */}
         <div>
           <div className='flex justify-between items-center mb-6'>
-            <h3 className='text-2xl font-bold text-[#0A1E44]'>
+            <h3 className='text-2xl font-bold text-[#0A1E44] dark:text-white'>
               {submittedQuery
                 ? `Results for "${submittedQuery}"`
                 : 'Popular near you'}
@@ -595,7 +595,7 @@ export function MealExplorerSection() {
                   ? `/buka/restaurant?q=${encodeURIComponent(submittedQuery)}`
                   : '/buka'
               }
-              className='text-[#0A1E44] font-semibold flex items-center gap-1 hover:underline'
+              className='text-[#0A1E44] dark:text-[#FFC727] font-semibold flex items-center gap-1 hover:underline'
             >
               View all <ArrowRight className='w-4 h-4' />
             </Link>
@@ -606,24 +606,24 @@ export function MealExplorerSection() {
               {[0, 1, 2, 3, 4, 5, 6, 7].map((slot) => (
                 <div
                   key={slot}
-                  className='bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm animate-pulse'
+                  className='bg-white dark:bg-[#16171C] rounded-2xl overflow-hidden border border-gray-100 dark:border-white/10 shadow-sm animate-pulse'
                 >
-                  <div className='h-48 w-full bg-gray-200' />
+                  <div className='h-48 w-full bg-gray-200 dark:bg-zinc-800' />
                   <div className='p-4 space-y-2.5'>
-                    <div className='h-5 w-3/4 bg-gray-200 rounded' />
-                    <div className='h-3.5 w-1/2 bg-gray-100 rounded' />
-                    <div className='h-3.5 w-2/3 bg-gray-100 rounded pt-2' />
+                    <div className='h-5 w-3/4 bg-gray-200 dark:bg-zinc-800 rounded' />
+                    <div className='h-3.5 w-1/2 bg-gray-100 dark:bg-zinc-800 rounded' />
+                    <div className='h-3.5 w-2/3 bg-gray-100 dark:bg-zinc-800 rounded pt-2' />
                   </div>
                 </div>
               ))}
             </div>
           ) : liveRestaurants.length === 0 ? (
-            <div className='bg-white border border-gray-200 rounded-2xl p-12 text-center space-y-3'>
+            <div className='bg-white dark:bg-[#16171C] border border-gray-200 dark:border-white/10 rounded-2xl p-12 text-center space-y-3'>
               <UtensilsCrossed className='w-10 h-10 text-[#FFC727] mx-auto' />
-              <h4 className='text-lg font-bold text-[#0A1E44]'>
+              <h4 className='text-lg font-bold text-[#0A1E44] dark:text-white'>
                 No spots matched that search
               </h4>
-              <p className='text-sm text-gray-500 max-w-md mx-auto'>
+              <p className='text-sm text-gray-500 dark:text-zinc-400 max-w-md mx-auto'>
                 Try another dish or browse all verified restaurants and local
                 bukas on LocalBuka.
               </p>

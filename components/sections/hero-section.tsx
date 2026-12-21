@@ -3,12 +3,12 @@ import { Reveal } from '@/components/anim/Reveal';
 //--new commit
 export function HeroSection() {
   return (
-    <section className="relative min-h-screen overflow-hidden bg-white">
+    <section className="relative min-h-screen overflow-hidden bg-white dark:bg-[#0B0B0B] transition-colors duration-300">
       {/* Soft oversized decorative background rings */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -top-44 -left-36 h-[590px] w-[590px] rounded-full border-[18px] border-[#fffaf0]" />
-        <div className="absolute -bottom-72 left-[34%] h-[620px] w-[620px] rounded-full border-[18px] border-[#fffaf0]" />
-        <div className="absolute top-[18%] right-[2%] h-[430px] w-[430px] rounded-full border-[18px] border-[#fffaf0]" />
+        <div className="absolute -top-44 -left-36 h-[590px] w-[590px] rounded-full border-[18px] border-[#fffaf0] dark:border-white/[0.04]" />
+        <div className="absolute -bottom-72 left-[34%] h-[620px] w-[620px] rounded-full border-[18px] border-[#fffaf0] dark:border-white/[0.04]" />
+        <div className="absolute top-[18%] right-[2%] h-[430px] w-[430px] rounded-full border-[18px] border-[#fffaf0] dark:border-white/[0.04]" />
       </div>
 
       <div className="relative z-10 mx-auto grid min-h-[calc(100vh-84px)] max-w-[1440px] items-center gap-4 px-6 pb-10 pt-4 md:px-12 lg:grid-cols-[1.32fr_0.68fr] lg:px-16 xl:px-20">
@@ -38,7 +38,7 @@ export function HeroSection() {
                   </div>
                 ))}
               </div>
-              <p className="text-[15px] text-[#091f3c] md:text-lg">
+              <p className="text-[15px] text-[#091f3c] dark:text-zinc-200 md:text-lg">
                 Join <strong className="font-bold">+3.5k</strong> other food lovers
               </p>
             </div>
@@ -48,7 +48,7 @@ export function HeroSection() {
             as="h1"
             direction="up"
             duration={0.8}
-            className="mb-6 text-[44px] font-black leading-[1.08] tracking-[-0.035em] text-[#062044] sm:text-[58px] lg:text-[64px] xl:text-[72px]"
+            className="mb-6 text-[44px] font-black leading-[1.08] tracking-[-0.035em] text-[#062044] dark:text-white sm:text-[58px] lg:text-[64px] xl:text-[72px]"
           >
             Effortless food discovery,
             <br className="hidden lg:block" />
@@ -60,7 +60,7 @@ export function HeroSection() {
             direction="up"
             delay={0.15}
             duration={0.8}
-            className="mb-8 max-w-[790px] text-lg leading-[1.45] text-[#414141] md:text-[21px] lg:text-[23px]"
+            className="mb-8 max-w-[790px] text-lg leading-[1.45] text-[#414141] dark:text-zinc-300 md:text-[21px] lg:text-[23px]"
           >
             Browse real meals and see nearby restaurants and food spots by location,
             price and recommendations, so you can see where or what&apos;s worth trying.

@@ -169,8 +169,12 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Google AdSense */}
-        <meta name="google-adsense-account" content="ca-pub-2319578381550272" />
+        {/* Google AdSense verification & Auto Ads script (native SSR <head> tag) */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2319578381550272"
+          crossOrigin="anonymous"
+        />
 
         {/* Preconnect to external domains for performance */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -311,12 +315,6 @@ export default async function RootLayout({
             });
           `}
         </Script>
-        <Script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2319578381550272"
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />
         <Script id="clarity-script" strategy="afterInteractive">
           {`
             (function(c,l,a,r,i,t,y){

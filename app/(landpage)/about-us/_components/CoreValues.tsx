@@ -41,13 +41,13 @@ export default function CoreValues() {
       <div className="grid grid-cols-1 gap-6 text-left sm:grid-cols-2 md:grid-cols-3 md:gap-8">
         {topRow.map((item) => (
           <div key={item.number} className="flex flex-col">
-            <span className="mb-2 text-xs font-medium text-gray-500">
+            <span className="mb-2 text-xs font-medium text-gray-500 dark:text-zinc-400">
               {item.number}
             </span>
             <h3 className="mb-2 text-base font-semibold text-[#FBBE15] md:text-lg">
               {item.title}
             </h3>
-            <p className="text-sm leading-relaxed text-gray-600">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-zinc-300">
               {item.description}
             </p>
           </div>
@@ -56,7 +56,7 @@ export default function CoreValues() {
 
       {/* Center Heading */}
       <div className="my-10 text-center md:my-14">
-        <h2 className="text-3xl font-bold tracking-tight text-black md:text-4xl">
+        <h2 className="text-3xl font-bold tracking-tight text-black dark:text-white md:text-4xl">
           Core Values
         </h2>
       </div>
@@ -65,13 +65,13 @@ export default function CoreValues() {
       <div className="mx-auto grid max-w-3xl grid-cols-1 gap-8 text-left sm:grid-cols-2 md:gap-12">
         {bottomRow.map((item) => (
           <div key={item.number} className="flex flex-col">
-            <span className="mb-2 text-xs font-medium text-gray-500">
+            <span className="mb-2 text-xs font-medium text-gray-500 dark:text-zinc-400">
               {item.number}
             </span>
             <h3 className="mb-2 text-base font-semibold text-[#FBBE15] md:text-lg">
               {item.title}
             </h3>
-            <p className="text-sm leading-relaxed text-gray-600">
+            <p className="text-sm leading-relaxed text-gray-600 dark:text-zinc-300">
               {item.description}
             </p>
           </div>

@@ -5,7 +5,7 @@ import { Reveal } from '@/components/anim/Reveal';
 
 export function OwnerCtaSection() {
   return (
-    <section className='bg-[#FDFBF7] py-16 md:py-24'>
+    <section className='bg-[#FDFBF7] dark:bg-[#0E0E10] py-16 md:py-24 transition-colors duration-300'>
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
         <div className='flex flex-col gap-8'>
           
@@ -27,7 +27,7 @@ export function OwnerCtaSection() {
           {/* Text & Button Below (Left Aligned) */}
           <div className='text-left max-w-3xl'>
             <Reveal direction='up' delay={0.1} duration={0.6}>
-              <p className='text-[#0A1E44] text-xl md:text-2xl font-medium mb-6'>
+              <p className='text-[#0A1E44] dark:text-white text-xl md:text-2xl font-medium mb-6'>
                 Get discovered by thousands of hungry food lovers near you.
               </p>
               

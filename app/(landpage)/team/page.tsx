@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default function TeamPage() {
   return (
     <>
-      <main className='min-h-screen bg-[#FDF9ED]'>
+      <main className='min-h-screen bg-[#FDF9ED] dark:bg-[#111216] transition-colors duration-300'>
         <Navbar />
         <TeamsByDepartment />
       </main>

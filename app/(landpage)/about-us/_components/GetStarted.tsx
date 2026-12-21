@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function GetStarted() {
   return (
     <section className="mx-auto max-w-4xl px-5 py-10 md:px-10">
-      <div className="rounded-2xl bg-[#0B1320] px-6 py-12 text-center md:px-12 md:py-16">
+      <div className="rounded-2xl bg-[#0B1320] dark:bg-[#111927] dark:border dark:border-white/10 px-6 py-12 text-center md:px-12 md:py-16">
         <h2 className="mx-auto max-w-xl text-2xl font-bold leading-tight text-white md:text-4xl">
           Ready to discover your next favourite meal?
         </h2>

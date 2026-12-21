@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function AboutUsPage() {
   return (
-    <main className='min-h-screen w-full bg-white'>
+    <main className='min-h-screen w-full bg-white dark:bg-[#0B0B0B] text-black dark:text-white transition-colors duration-300'>
       <LandingNavbar />
       <HeroCarousel />
       <IntroSection />

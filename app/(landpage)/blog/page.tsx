@@ -1,7 +1,7 @@
 'use client';
 
 import {useState} from 'react';
-import {Footer} from '@/components/layout/footer';
+import {FooterMew} from '@/components/layout/footermew';
 import {Navbar} from '@/components/layout/navbar';
 import SectionHeader from '@/components/SectionHeader';
 import Image from 'next/image';
@@ -446,7 +446,7 @@ const BlogPage = () => {
           </section>
         </div>
       </main>
-      <Footer />
+      <FooterMew />
     </>
   );
 };

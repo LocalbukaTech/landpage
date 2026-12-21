@@ -21,16 +21,16 @@ export function TeamsByDepartment() {
   );
 
   return (
-    <section className='w-full bg-[#FDF9ED] opacity-100 rotate-0'>
+    <section className='w-full bg-[#FDF9ED] dark:bg-[#111216] opacity-100 rotate-0 transition-colors duration-300'>
       <div className='w-full max-w-[1440px] mx-auto py-16 px-5 sm:px-8 lg:px-[100px] flex flex-col gap-16'>
         {/* Header Row */}
         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
           <div>
             <Reveal direction='up' duration={0.6}>
-              <h1 className='font-[family-name:var(--font-plus-jakarta-sans)] font-extrabold text-[36px] sm:text-[48px] lg:text-[64px] leading-[1.4] tracking-[-0.04em] align-middle text-[#0A1E44]'>
+              <h1 className='font-[family-name:var(--font-plus-jakarta-sans)] font-extrabold text-[36px] sm:text-[48px] lg:text-[64px] leading-[1.4] tracking-[-0.04em] align-middle text-[#0A1E44] dark:text-white'>
                 Meet the team
               </h1>
-              <p className='text-[#0A1E44]/85 text-[15px] sm:text-[16px] mt-1'>
+              <p className='text-[#0A1E44]/85 dark:text-zinc-300 text-[15px] sm:text-[16px] mt-1'>
                 The people behind LocalBuka.
               </p>
             </Reveal>
@@ -39,7 +39,7 @@ export function TeamsByDepartment() {
           <Reveal direction='up' delay={0.1} duration={0.6}>
             <Link
               href='/company'
-              className='text-[#0A1E44] font-semibold inline-flex items-center gap-1.5 hover:underline text-sm sm:text-base self-start sm:self-auto'
+              className='text-[#0A1E44] dark:text-[#FFC727] font-semibold inline-flex items-center gap-1.5 hover:underline text-sm sm:text-base self-start sm:self-auto'
             >
               <span>Go back</span>
               <ArrowLeft className='w-4 h-4' />
@@ -53,19 +53,19 @@ export function TeamsByDepartment() {
             {[0, 1, 2, 3, 4, 5, 6, 7].map((slot) => (
               <div
                 key={slot}
-                className='w-full h-[400px] rounded-md bg-[#0A1E44]/10 animate-pulse'
+                className='w-full h-[400px] rounded-md bg-[#0A1E44]/10 dark:bg-white/10 animate-pulse'
               />
             ))}
           </div>
         ) : isError ? (
           <div className='flex items-center justify-center py-20'>
-            <p className='text-red-600 text-center'>
+            <p className='text-red-600 dark:text-red-400 text-center'>
               Failed to load team members. Please try again.
             </p>
           </div>
         ) : sortedTeams.length === 0 ? (
           <div className='flex items-center justify-center py-20'>
-            <p className='text-[#0A1E44]/70 text-center'>
+            <p className='text-[#0A1E44]/70 dark:text-zinc-400 text-center'>
               No team members listed yet.
             </p>
           </div>

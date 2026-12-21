@@ -10,7 +10,7 @@ import { FooterMew } from '@/components/layout/footermew';
 
 export function LandingPageClient() {
   return (
-    <div className='min-h-screen bg-white'>
+    <div className='min-h-screen bg-white dark:bg-[#0B0B0B] transition-colors duration-300'>
       <LandingNavbar />
       <HeroSection />
       <TestimonialsSection />

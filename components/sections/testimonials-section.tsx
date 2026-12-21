@@ -36,12 +36,12 @@ export function TestimonialsSection() {
   return (
     <section
       id='testimonials'
-      className='relative w-full bg-[#FEEBB6] py-16 md:py-24 overflow-hidden'
+      className='relative w-full bg-[#FEEBB6] dark:bg-[#121214] py-16 md:py-24 overflow-hidden transition-colors duration-300'
     >
       {/* Section Heading aligned to 1440px container */}
       <div className='w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-[100px] mb-10 md:mb-12'>
         <Reveal direction='up' duration={0.6}>
-          <h2 className='font-[family-name:var(--font-plus-jakarta-sans)] font-extrabold text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.2] tracking-[-0.03em] text-[#151515]'>
+          <h2 className='font-[family-name:var(--font-plus-jakarta-sans)] font-extrabold text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.2] tracking-[-0.03em] text-[#151515] dark:text-white'>
             Testimonials
           </h2>
         </Reveal>
@@ -62,7 +62,7 @@ export function TestimonialsSection() {
             direction='right'
             delay={index * 0.08}
             duration={0.55}
-            className='w-[calc(100vw-40px)] max-w-[382px] sm:w-[382px] h-[360px] shrink-0 rounded-[12px] bg-[#1C1C1C] p-[32px] flex flex-col justify-between snap-start'
+            className='w-[calc(100vw-40px)] max-w-[382px] sm:w-[382px] h-[360px] shrink-0 rounded-[12px] bg-[#1C1C1C] dark:border dark:border-white/10 p-[32px] flex flex-col justify-between snap-start'
           >
             {/* Title + Copy Block (gap: 10px) */}
             <div className='flex flex-col gap-[10px]'>

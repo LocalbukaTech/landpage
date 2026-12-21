@@ -523,7 +523,7 @@ export function AmbassadorshipApplyClient() {
             </h1>
 
             <p className='mt-4 text-xs sm:text-[15px] text-[#374151] leading-[1.6] max-w-[540px]'>
-              Thank you for applying to the LocalBuka Ambassadorship &amp; Talent
+              Thank you for applying to the LocalBuka Internship &amp; Talent
               Development Program. We have received your submission and sent a
               confirmation email.
             </p>
@@ -1065,7 +1065,7 @@ export function AmbassadorshipApplyClient() {
                 <div className='space-y-5'>
                   <FormField
                     id='motivation'
-                    label='Why do you want to join the LocalBuka Ambassadorship Program?'
+                    label='Why do you want to join the LocalBuka Internship Program?'
                     required
                     error={errors.motivation}
                   >

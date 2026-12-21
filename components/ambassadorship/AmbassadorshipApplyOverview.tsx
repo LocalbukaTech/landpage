@@ -64,7 +64,7 @@ export function AmbassadorshipApplyOverview({ onStart }: AmbassadorshipApplyOver
               duration={0.6}
               className='text-[40px] sm:text-[60px] lg:text-[80px] font-medium text-white leading-[1] tracking-[-0.06em]'
             >
-              Apply to Become a LocalBuka Ambassador
+              Apply to Become a LocalBuka Intern
             </Reveal>
             <Reveal
               as='p'
@@ -73,7 +73,7 @@ export function AmbassadorshipApplyOverview({ onStart }: AmbassadorshipApplyOver
               duration={0.6}
               className='text-base sm:text-lg lg:text-[23px] text-white leading-[1.4]'
             >
-              Thank you for your interest in the LocalBuka Ambassadorship &amp; Talent
+              Thank you for your interest in the LocalBuka Internship &amp; Talent
               Development Program. This application helps us understand your background,
               interests, skills, availability, and motivation to determine alignment with
               current or future opportunities.

@@ -146,7 +146,7 @@ export default function AdminAmbassadorsPage() {
             Ambassador Applications
           </h1>
           <p className='text-xs sm:text-sm text-muted-foreground mt-1'>
-            Review applications to the Ambassadorship &amp; Talent Development Program, then approve
+            Review applications to the Internship &amp; Talent Development Program, then approve
             or decline. The applicant is emailed the decision.
           </p>
         </div>
@@ -221,7 +221,7 @@ export default function AdminAmbassadorsPage() {
       {isError && (
         <div className='p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm flex items-center gap-2'>
           <AlertCircle className='w-4 h-4 shrink-0' />
-          Could not load ambassador applications. Please click Refresh.
+          Could not load intern applications. Please click Refresh.
         </div>
       )}
 
@@ -242,7 +242,7 @@ export default function AdminAmbassadorsPage() {
               <Handshake className='w-10 h-10 text-muted-foreground/50 mx-auto' />
               <p className='text-sm font-medium text-foreground'>No applications found</p>
               <p className='text-xs text-muted-foreground'>
-                Applications submitted at /ambassadorship/apply appear here.
+                Applications submitted at //apply appear here.
               </p>
             </div>
           ) : (

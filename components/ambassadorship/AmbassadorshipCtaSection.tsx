@@ -71,7 +71,7 @@ export function AmbassadorshipCtaSection({
               onClick={onApplyClick}
               className='rounded-[10px] bg-[#FFC727] hover:bg-[#f2b811] active:scale-[0.98] text-[#111111] font-extrabold text-xs sm:text-[13px] uppercase tracking-[0.04em] px-7 sm:px-8 py-4 transition-all shadow-lg cursor-pointer border-none'
             >
-              APPLY TO BECOME AN AMBASSADOR
+              APPLY TO BECOME AN INTERN
             </button>
 
             <button

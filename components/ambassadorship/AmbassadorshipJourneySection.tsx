@@ -105,7 +105,7 @@ export function AmbassadorshipJourneySection() {
               <strong className='font-bold text-[#451A03]'>
                 Program employment disclaimer:
               </strong>{' '}
-              The LocalBuka Ambassadorship &amp; Talent Development Program is a structured
+              The LocalBuka Internship &amp; Talent Development Program is a structured
               learning and practical experience opportunity. Participation does not
               guarantee employment, a permanent role, or future engagement with LocalBuka.
               Any future opportunity will depend on performance, organizational needs, and

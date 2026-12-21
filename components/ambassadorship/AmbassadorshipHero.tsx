@@ -57,7 +57,7 @@ export function AmbassadorshipHero({
             duration={0.65}
             className='text-[42px] sm:text-[62px] lg:text-[74px] font-extrabold text-white leading-[1.06] tracking-[-0.03em] mb-5 sm:mb-6'
           >
-            Ambassadorship
+            Internship
             <br />
             Program
           </Reveal>
@@ -70,7 +70,7 @@ export function AmbassadorshipHero({
             className='text-sm sm:text-base lg:text-[17px] font-normal text-white/90 leading-[1.55] max-w-[500px] mb-7 sm:mb-8'
           >
             Build your career with real experience. Join the LocalBuka
-            Ambassadorship &amp; Talent Development Program to gain hands-on
+            Internship &amp; Talent Development Program to gain hands-on
             experience, develop practical skills, contribute to meaningful
             projects, and learn alongside a growing team.
           </Reveal>
@@ -83,14 +83,14 @@ export function AmbassadorshipHero({
                   onClick={onApplyClick}
                   className='rounded-[8px] bg-[#FFC727] hover:bg-[#f2b811] active:scale-[0.98] text-[#111111] font-bold text-xs sm:text-sm px-6 sm:px-7 py-3.5 sm:py-4 transition-all shadow-lg cursor-pointer border-none'
                 >
-                  Apply To Become An Ambassador
+                  Apply To Become An Intern
                 </button>
               ) : (
                 <a
                   href='#roles'
                   className='rounded-[8px] bg-[#FFC727] hover:bg-[#f2b811] active:scale-[0.98] text-[#111111] font-bold text-xs sm:text-sm px-6 sm:px-7 py-3.5 sm:py-4 transition-all shadow-lg'
                 >
-                  Apply To Become An Ambassador
+                  Apply To Become An Intern
                 </a>
               )}
 

@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { AmbassadorshipPageClient } from '@/components/ambassadorship/AmbassadorshipPageClient';
 
 export const metadata: Metadata = {
-  title: 'Internship Program | LocalBuka Careers',
+  title: 'Ambassadorship Program | LocalBuka Careers',
   description:
-    'Join the LocalBuka I & Talent Development Program to gain hands-on experience, develop practical skills, contribute to meaningful projects, and learn alongside a growing team.',
+    'Join the LocalBuka Ambassadorship & Talent Development Program to gain hands-on experience, develop practical skills, contribute to meaningful projects, and learn alongside a growing team.',
 };
 
 export default function AmbassadorshipPage() {

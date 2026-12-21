@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -13,6 +13,22 @@ import {
 import { MobileCommunityItem, CommunityComment } from "./types";
 import { INITIAL_COMMENTS } from "./mockData";
 import { cn } from "@/lib/utils";
+import { SharePostModal } from "@/components/community/SharePostModal";
+import {
+  useCommunityFeed,
+  useTogglePostLike,
+  useTogglePostSave,
+  useSharePost,
+  usePostComments,
+  useCreatePostComment,
+} from "@/lib/api/services/community.hooks";
+import {
+  getStoredCommentsForPost,
+  saveCommentForPost,
+} from "@/lib/storage/comments-storage";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface MobileCommunityFeedProps {
   community: MobileCommunityItem;
@@ -23,35 +39,125 @@ export function MobileCommunityFeed({
   community,
   onBack,
 }: MobileCommunityFeedProps) {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(24);
+  const communityKey = (community as any).slug || community.id;
+  const { data: liveFeed } = useCommunityFeed(communityKey);
+  const livePost = liveFeed?.items?.[0] || null;
+  const activePostId = livePost?.id || "";
+  const isRealPost = UUID_REGEX.test(activePostId);
+
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  const toggleLikeMutation = useTogglePostLike();
+  const toggleSaveMutation = useTogglePostSave();
+  const sharePostMutation = useSharePost();
+  const { data: liveCommentsData } = usePostComments(
+    isRealPost ? activePostId : ""
+  );
+  const createCommentMutation = useCreatePostComment(activePostId);
+
+  const [localLiked, setLocalLiked] = useState<boolean | null>(null);
+  const [localLikeCount, setLocalLikeCount] = useState<number | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
-  const [comments, setComments] = useState<CommunityComment[]>(INITIAL_COMMENTS);
+  const [fallbackComments, setFallbackComments] =
+    useState<CommunityComment[]>(INITIAL_COMMENTS);
   const [newCommentText, setNewCommentText] = useState("");
 
-  const handleToggleLike = () => {
-    if (isLiked) {
-      setIsLiked(false);
-      setLikeCount((prev) => prev - 1);
-    } else {
-      setIsLiked(true);
-      setLikeCount((prev) => prev + 1);
+  const isLiked =
+    localLiked !== null ? localLiked : Boolean(livePost?.hasLiked);
+  const likeCount =
+    localLikeCount !== null
+      ? localLikeCount
+      : livePost
+      ? livePost.likesCount
+      : 24;
+
+  const comments: CommunityComment[] = useMemo(() => {
+    const rawStored = getStoredCommentsForPost(activePostId, livePost?.content);
+    const stored: CommunityComment[] = rawStored.map((c) => ({
+      id: c.id,
+      author: c.author,
+      text: c.text,
+      timeAgo: c.timeAgo,
+    }));
+
+    const serverComments: CommunityComment[] =
+      isRealPost && liveCommentsData?.comments
+        ? liveCommentsData.comments.map((c) => ({
+            id: c.id,
+            author: c.author?.fullName || "@member",
+            text: c.content,
+            timeAgo: "Recently",
+          }))
+        : [];
+
+    const merged = [...stored];
+    for (const sc of serverComments) {
+      if (!merged.some((m) => m.id === sc.id || m.text.trim().toLowerCase() === sc.text.trim().toLowerCase())) {
+        merged.push(sc);
+      }
+    }
+    for (const fc of fallbackComments) {
+      if (!merged.some((m) => m.id === fc.id || m.text.trim().toLowerCase() === fc.text.trim().toLowerCase())) {
+        merged.push(fc);
+      }
+    }
+    return merged;
+  }, [activePostId, livePost?.content, isRealPost, liveCommentsData, fallbackComments]);
+
+  const handleToggleLike = async () => {
+    const nextLiked = !isLiked;
+    setLocalLiked(nextLiked);
+    setLocalLikeCount(Math.max(0, likeCount + (nextLiked ? 1 : -1)));
+
+    if (isRealPost) {
+      try {
+        const res = await toggleLikeMutation.mutateAsync(activePostId);
+        const result = (res as any)?.data ?? res;
+        if (typeof result?.liked === "boolean") setLocalLiked(result.liked);
+        if (typeof result?.likesCount === "number") {
+          setLocalLikeCount(result.likesCount);
+        }
+      } catch {
+        setLocalLiked(!nextLiked);
+        setLocalLikeCount(likeCount);
+      }
     }
   };
 
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCommentText.trim()) return;
+    const trimmed = newCommentText.trim();
+    if (!trimmed) return;
 
     const newComment: CommunityComment = {
       id: `c-${Date.now()}`,
       author: "@you",
-      text: newCommentText.trim(),
+      text: trimmed,
       timeAgo: "Just now",
     };
 
-    setComments((prev) => [...prev, newComment]);
+    saveCommentForPost(
+      activePostId,
+      {
+        id: newComment.id,
+        author: "@you",
+        avatar: "/images/community/avatar-1.png",
+        text: trimmed,
+        timeAgo: "Just now",
+      },
+      livePost?.content
+    );
+
+    setFallbackComments((prev) => [newComment, ...prev]);
     setNewCommentText("");
+
+    if (isRealPost) {
+      try {
+        await createCommentMutation.mutateAsync({ content: trimmed });
+      } catch {
+        // Fall back gracefully for offline/guest users
+      }
+    }
   };
 
   return (
@@ -69,15 +175,27 @@ export function MobileCommunityFeed({
 
         {/* Community Avatar & Name */}
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-6 h-6 rounded-md overflow-hidden bg-[#fbbe15] shrink-0 flex items-center justify-center p-0.5">
-            <Image
-              src="/images/localBuka_logo.png"
-              alt="Community Logo"
-              width={20}
-              height={20}
-              className="object-contain"
-            />
-          </div>
+          {community.avatar || community.coverImage || community.image ? (
+            <div className="relative w-7 h-7 rounded-full overflow-hidden ring-1 ring-white/15 bg-zinc-800 shrink-0">
+              <Image
+                src={community.avatar || community.coverImage || community.image}
+                alt={community.name}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-6 h-6 rounded-md overflow-hidden bg-[#fbbe15] shrink-0 flex items-center justify-center p-0.5">
+              <Image
+                src="/images/localBuka_logo.png"
+                alt="Community Logo"
+                width={20}
+                height={20}
+                className="object-contain"
+              />
+            </div>
+          )}
           <h1 className="text-sm font-bold text-white truncate">
             {community.name}
           </h1>
@@ -99,15 +217,19 @@ export function MobileCommunityFeed({
               />
             </div>
             <div>
-              <span className="text-sm font-bold text-white">@chef_tolu</span>
-              <span className="text-xs text-zinc-400 ml-1.5">· 3h</span>
+              <span className="text-sm font-bold text-white">
+                {livePost?.author?.fullName || "@chef_tolu"}
+              </span>
+              <span className="text-xs text-zinc-400 ml-1.5">
+                · {livePost ? "Live" : "3h"}
+              </span>
             </div>
           </div>
 
           {/* Post Content */}
           <p className="text-sm text-zinc-200 leading-relaxed">
-            Tried jollof with smoked paprika this time, unexpectedly good. Anyone
-            else experiment with theirs?
+            {livePost?.content ||
+              "Tried jollof with smoked paprika this time, unexpectedly good. Anyone else experiment with theirs?"}
           </p>
 
           {/* Interaction Bar */}
@@ -115,7 +237,7 @@ export function MobileCommunityFeed({
             {/* Like */}
             <button
               type="button"
-              onClick={handleToggleLike}
+              onClick={() => void handleToggleLike()}
               className={cn(
                 "flex items-center gap-1.5 transition-colors cursor-pointer",
                 isLiked ? "text-red-500 font-bold" : "hover:text-white"
@@ -125,19 +247,56 @@ export function MobileCommunityFeed({
                 size={17}
                 className={isLiked ? "fill-red-500 stroke-red-500" : ""}
               />
-              <span>{likeCount}k</span>
+              <span>{livePost ? likeCount : `${likeCount}k`}</span>
             </button>
 
             {/* Comment */}
-            <div className="flex items-center gap-1.5 text-zinc-400">
-              <MessageCircle size={17} />
-              <span>{comments.length > 3 ? "4.1k" : "4k"}</span>
+            <div className="flex items-center gap-1.5 text-[#FFF9E8]">
+              <svg width="17" height="15" viewBox="0 0 21 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M10.5 0C16.275 0 21 3.58 21 8C21 12.42 16.275 16 10.5 16C9.198 16 7.9485 15.82 6.7935 15.5C3.7275 18 0 18 0 18C2.4465 15.67 2.835 14.1 2.8875 13.5C1.1025 12.07 0 10.13 0 8C0 3.58 4.725 0 10.5 0Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>{livePost ? comments.length : comments.length > 3 ? "4.1k" : "4k"}</span>
             </div>
 
             {/* Bookmark */}
             <button
               type="button"
-              onClick={() => setIsBookmarked(!isBookmarked)}
+              onClick={() => {
+                const nextSaved = !isBookmarked;
+                setIsBookmarked(nextSaved);
+                if (isRealPost && activePostId) {
+                  toggleSaveMutation.mutate(activePostId);
+                }
+                if (typeof window !== "undefined") {
+                  try {
+                    const raw = window.localStorage.getItem("localbuka_saved_posts_v1");
+                    const list = raw ? JSON.parse(raw) : [];
+                    const existing = Array.isArray(list) ? list : [];
+                    let nextList;
+                    if (nextSaved) {
+                      const itemToSave = {
+                        id: activePostId || `community-post-${community.id}`,
+                        communityId: community.id,
+                        communityName: community.name,
+                        caption: livePost?.content || "Community post",
+                        authorName: livePost?.author?.fullName || "@chef_tolu",
+                        timestamp: "Just now",
+                        savedAt: new Date().toISOString(),
+                      };
+                      nextList = [itemToSave, ...existing.filter((item: any) => item.id !== itemToSave.id)];
+                    } else {
+                      nextList = existing.filter(
+                        (item: any) => item.id !== (activePostId || `community-post-${community.id}`)
+                      );
+                    }
+                    window.localStorage.setItem("localbuka_saved_posts_v1", JSON.stringify(nextList));
+                    window.dispatchEvent(new Event("localbuka_saved_posts_updated"));
+                  } catch {}
+                }
+              }}
               className={cn(
                 "flex items-center gap-1.5 transition-colors cursor-pointer",
                 isBookmarked ? "text-[#fbbe15]" : "hover:text-white"
@@ -147,16 +306,26 @@ export function MobileCommunityFeed({
                 size={17}
                 className={isBookmarked ? "fill-[#fbbe15] stroke-[#fbbe15]" : ""}
               />
-              <span>1k</span>
+              <span>{isBookmarked ? "1" : "0"}</span>
             </button>
 
             {/* Share */}
             <button
               type="button"
-              className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer ml-auto"
+              onClick={() => setIsShareModalOpen(true)}
+              className="flex items-center gap-1.5 text-[#FFF9E8] hover:text-white transition-colors cursor-pointer ml-auto"
             >
-              <Share2 size={16} />
-              <span className="text-[11px]">Share</span>
+              <svg width="18" height="16" viewBox="0 0 26 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M20.9992 12L14.2792 5V8.5C10.9192 8.5 4.19922 10.6 4.19922 19C4.19922 17.833 6.21522 15.5 14.2792 15.5V19L20.9992 12Z"
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="text-[11px] font-semibold">Share</span>
             </button>
           </div>
         </article>
@@ -207,6 +376,28 @@ export function MobileCommunityFeed({
           </div>
         </form>
       </div>
+
+      {/* Custom Social Share Modal */}
+      <SharePostModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        post={{
+          id: activePostId || `community-post-${community.id}`,
+          username: livePost?.author?.fullName || "@chef_tolu",
+          avatar: livePost?.author?.avatar || "/images/avatar-bryan.jpg",
+          text:
+            livePost?.content ||
+            "Tried jollof with smoked paprika this time, unexpectedly good. Anyone else experiment with theirs?",
+          image: livePost?.mediaUrls?.[0],
+        }}
+        communityId={communityKey}
+        communityName={community.name}
+        onShareRecorded={(postId, platform) => {
+          if (UUID_REGEX.test(postId)) {
+            sharePostMutation.mutate({ postId, platform });
+          }
+        }}
+      />
     </div>
   );
 }

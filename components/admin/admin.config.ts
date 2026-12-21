@@ -6,6 +6,10 @@ import {
   Megaphone,
   TrendingUp,
   KeyRound,
+  MessageSquareText,
+  Building2,
+  Ticket,
+  Handshake,
   LucideIcon,
 } from 'lucide-react';
 import { IconType } from 'react-icons';
@@ -42,6 +46,21 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: BsClock,
   },
   {
+    name: 'Contact & Inquiries',
+    href: '/secure-admin/contact',
+    icon: MessageSquareText,
+  },
+  {
+    name: 'About Us',
+    href: '/secure-admin/about',
+    icon: Building2,
+  },
+  {
+    name: 'Community Approvals',
+    href: '/secure-admin/communities',
+    icon: IoIosPeople,
+  },
+  {
     name: 'User Management',
     href: '/secure-admin/user-management',
     icon: UserCog,
@@ -75,5 +94,15 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     name: 'Roles',
     href: '/secure-admin/roles',
     icon: KeyRound,
+  },
+  {
+    name: 'Support Tickets',
+    href: '/secure-admin/tickets',
+    icon: Ticket,
+  },
+  {
+    name: 'Ambassadors',
+    href: '/secure-admin/ambassadors',
+    icon: Handshake,
   },
 ];

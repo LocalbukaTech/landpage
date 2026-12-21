@@ -17,7 +17,7 @@ import {
   Eye,
 } from 'lucide-react';
 
-import {ensureHttps, getVideoThumbnailUrl} from '@/lib/utils';
+import {ensureHttps, getOptimizedVideoUrl, getVideoThumbnailUrl} from '@/lib/utils';
 
 function StudioPostThumb({post, isVideo}: {post: Post; isVideo: boolean}) {
   const [imgError, setImgError] = useState(false);
@@ -39,12 +39,15 @@ function StudioPostThumb({post, isVideo}: {post: Post; isVideo: boolean}) {
   if (isVideo) {
     return (
       <video
-        src={`${ensureHttps(post.mediaUrl)}#t=0.001`}
+        src={`${getOptimizedVideoUrl(post.mediaUrl)}#t=0.001`}
         poster={thumb || undefined}
+        width={300}
+        height={300}
         className='w-full h-full object-cover'
         muted
         playsInline
         preload='metadata'
+        {...({loading: 'lazy'} as any)}
       />
     );
   }

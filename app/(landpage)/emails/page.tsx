@@ -32,7 +32,7 @@ export default function EmailTemplatesGalleryPage() {
   const [name, setName] = useState('Wilson');
   const [pointsEarned, setPointsEarned] = useState(50);
   const [currentBalance, setCurrentBalance] = useState(100);
-  const [referralCode, setReferralCode] = useState('WILSON-BUKA');
+  const [referralCode, setReferralCode] = useState('BUKA-EXPLORE');
 
   const currentEmail: EmailRenderResult = useMemo(() => {
     const data: EmailDynamicData = {

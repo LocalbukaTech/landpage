@@ -1,186 +1,820 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
-import { CommunityMember } from './types';
+import { useState, useMemo, useEffect } from "react";
+import {
+  Search,
+  UserPlus,
+  Download,
+  X,
+  Check,
+  Loader2,
+  Users,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
+import { CommunityMember } from "./types";
+import { cn } from "@/lib/utils";
+import {
+  useCommunityMembers,
+  useSuggestedInvites,
+  useInviteCommunityMember,
+  useDeclineCommunityInvite,
+} from "@/lib/api/services/community.hooks";
+import { CommunityInviteBar } from "./CommunityInviteBar";
 
-const MEMBERS_DATA: CommunityMember[] = [
-  {
-    id: "m-1",
-    name: "Cheftory226",
-    username: "@cheftory226",
-    avatar: "/images/community/member-cheftory226.jpg",
-    joinDate: "11 Sep, 2026",
-    status: "Active",
-  },
-  {
-    id: "m-2",
-    name: "Supa_byte",
-    username: "@supa_byte",
-    avatar: "/images/community/member-supa-byte.jpg",
-    joinDate: "15 Sep, 2026",
-    status: "Cancelled",
-  },
-  {
-    id: "m-3",
-    name: "Cookbook223",
-    username: "@cookbook223",
-    avatar: "/images/community/member-cookbook223.jpg",
-    joinDate: "20 Sep, 2026",
-    status: "Expiring soon",
-  },
-  {
-    id: "m-4",
-    name: "Chefjulia19",
-    username: "@chefjulia19",
-    avatar: "/images/community/member-chefjulia19.jpg",
-    joinDate: "19 Sep, 2026",
-    status: "Active",
-  },
-  {
-    id: "m-5",
-    name: "Foodfinder",
-    username: "@foodfinder",
-    avatar: "/images/community/member-foodfinder.jpg",
-    joinDate: "22 Sep, 2026",
-    status: "Cancelled",
-  },
-  {
-    id: "m-6",
-    name: "Thechef88",
-    username: "@thechef88",
-    avatar: "/images/community/member-thechef88.jpg",
-    joinDate: "23 Sep, 2026",
-    status: "Expiring soon",
-  },
+type MemberStatusFilter =
+  | "All"
+  | "Active"
+  | "Pending Invite"
+  | "Expiring soon"
+  | "Cancelled";
+
+const LEGACY_MEMBERS_STORAGE_KEY = "localbuka_creator_members_v2";
+
+const STATUS_FILTERS: MemberStatusFilter[] = [
+  "All",
+  "Active",
+  "Pending Invite",
+  "Expiring soon",
+  "Cancelled",
 ];
 
-export function MembersTab() {
-  const [isEmpty, setIsEmpty] = useState(true);
+interface UserSuggestion {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+}
+
+interface MembersTabProps {
+  communitySlug?: string;
+  communityName?: string;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function normalizeAvatarUrl(src?: string | null): string | null {
+  if (!src) return null;
+  const trimmed = src.trim();
+  if (!trimmed || trimmed === "/images/community/avatar-1.png") return null;
+  if (trimmed.startsWith("http://res.cloudinary.com/")) {
+    return trimmed.replace("http://", "https://");
+  }
+  return trimmed;
+}
+
+function formatTimeUntilRefresh(nextRefreshAt?: string): string | null {
+  if (!nextRefreshAt) return null;
+  const diffMs = new Date(nextRefreshAt).getTime() - Date.now();
+  if (Number.isNaN(diffMs)) return null;
+  if (diffMs <= 60_000) return "Refreshing soon";
+  const mins = Math.ceil(diffMs / 60_000);
+  if (mins >= 60) return "Refreshes in 1h";
+  return `Refreshes in ${mins}m`;
+}
+
+function MemberAvatar({
+  src,
+  name,
+  size = "md",
+}: {
+  src?: string | null;
+  name: string;
+  size?: "sm" | "md";
+}) {
+  const normalizedSrc = normalizeAvatarUrl(src);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imgError = Boolean(normalizedSrc && failedSrc === normalizedSrc);
+
+  const dims = size === "sm" ? "h-8 w-8 text-[11px]" : "h-10 w-10 text-xs";
+
+  if (normalizedSrc && !imgError) {
+    return (
+      <div
+        className={cn(
+          "relative rounded-full overflow-hidden bg-zinc-800 border border-white/10 shrink-0",
+          dims
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={normalizedSrc}
+          alt={name}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setFailedSrc(normalizedSrc)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+  return (
+    <div
+      className={cn(
+        "rounded-full bg-[#2a2a2e] border border-white/10 text-white/85 font-bold flex items-center justify-center shrink-0 select-none",
+        dims
+      )}
+    >
+      {getInitials(name)}
+    </div>
+  );
+}
+
+export function MembersTab({
+  communitySlug = "",
+  communityName = "My Community",
+}: MembersTabProps) {
+  const {
+    data: liveMembers,
+    isLoading: isLoadingMembers,
+    refetch: refetchMembers,
+  } = useCommunityMembers(communitySlug);
+  const inviteMutation = useInviteCommunityMember();
+  const cancelInviteMutation = useDeclineCommunityInvite();
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<MemberStatusFilter>("All");
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteSearch, setInviteSearch] = useState("");
+  const [debouncedInviteSearch, setDebouncedInviteSearch] = useState("");
+  const [refreshSeed, setRefreshSeed] = useState(0);
+  const [invitingUserId, setInvitingUserId] = useState<string | null>(null);
+  const [cancellingMemberId, setCancellingMemberId] = useState<string | null>(
+    null
+  );
+  const [countdownLabel, setCountdownLabel] = useState<string | null>(null);
+  const [toastState, setToastState] = useState<{
+    message: string;
+    isError?: boolean;
+  } | null>(null);
+
+  // Debounce member search & modal search
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 180);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const t = setTimeout(
+      () => setDebouncedInviteSearch(inviteSearch.trim()),
+      180
+    );
+    return () => clearTimeout(t);
+  }, [inviteSearch]);
+
+  // Clear legacy local-only member cache so stale/failed invites never appear
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(LEGACY_MEMBERS_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  // Hourly-rotating real unjoined users from GET /community/:slug/suggested-invites
+  const {
+    data: suggestedData,
+    isLoading: isLoadingSuggestions,
+    isFetching: isFetchingSuggestions,
+    refetch: refetchSuggestions,
+  } = useSuggestedInvites(communitySlug, {
+    limit: debouncedSearch ? 20 : 6,
+    q: debouncedSearch || undefined,
+    seed: refreshSeed,
+  });
+
+  // Dedicated query for the Invite Member search modal
+  const {
+    data: modalSuggestedData,
+    isFetching: isSearchingModalUsers,
+    refetch: refetchModalSuggestions,
+  } = useSuggestedInvites(showInviteModal ? communitySlug : "", {
+    limit: 20,
+    q: debouncedInviteSearch || undefined,
+    seed: refreshSeed,
+  });
+
+  // Live countdown to the next 1-hour auto-rotation + automatic refetch when the hour rolls over
+  useEffect(() => {
+    const nextAt = suggestedData?.nextRefreshAt;
+    if (!nextAt) {
+      setCountdownLabel(null);
+      return;
+    }
+
+    const updateCountdown = () => {
+      const remaining = new Date(nextAt).getTime() - Date.now();
+      if (remaining <= 0) {
+        setRefreshSeed(0);
+        void refetchSuggestions();
+        setCountdownLabel("Refreshing...");
+      } else {
+        setCountdownLabel(formatTimeUntilRefresh(nextAt));
+      }
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 30_000);
+    return () => clearInterval(interval);
+  }, [suggestedData?.nextRefreshAt, refetchSuggestions]);
+
+  // Live backend members only (zero dummy or localStorage-cached members)
+  const members: CommunityMember[] = useMemo(() => {
+    if (!Array.isArray(liveMembers)) return [];
+    return liveMembers.map((m) => {
+      const formattedDate =
+        m.status === "Pending Invite"
+          ? "Invitation sent · Waiting for user to accept in Notifications"
+          : m.joinedAt
+          ? `Joined ${new Date(m.joinedAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            })}`
+          : "Joined Recently";
+
+      return {
+        id: m.id,
+        userId: m.userId,
+        name: m.name,
+        username: m.username,
+        avatar: normalizeAvatarUrl(m.avatar) || "",
+        joinDate:
+          m.role === "creator"
+            ? `${formattedDate} · Community Creator`
+            : formattedDate,
+        status: m.status,
+      };
+    });
+  }, [liveMembers]);
+
+  const showToast = (message: string, isError = false) => {
+    setToastState({ message, isError });
+    setTimeout(() => setToastState(null), 3500);
+  };
+
+  const filteredMembers = useMemo(() => {
+    return members.filter((member) => {
+      const rawQ = searchQuery.toLowerCase().trim();
+      const cleanQ = rawQ.replace(/^@+/, "");
+      const spaceQ = cleanQ.replace(/[._-]+/g, " ");
+      const memberName = member.name.toLowerCase();
+      const memberHandle = member.username.toLowerCase().replace(/^@+/, "");
+      const matchesSearch =
+        !cleanQ ||
+        memberName.includes(cleanQ) ||
+        memberName.includes(spaceQ) ||
+        memberHandle.includes(cleanQ);
+      const matchesStatus =
+        statusFilter === "All" || member.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [members, searchQuery, statusFilter]);
+
+  const suggestedUsers: UserSuggestion[] = useMemo(() => {
+    const items = suggestedData?.items || [];
+    const activeOrPendingIds = new Set(
+      members
+        .filter((m) => m.status !== "Cancelled")
+        .map((m) => m.userId)
+        .filter(Boolean) as string[]
+    );
+    return items.filter((u) => !activeOrPendingIds.has(u.id));
+  }, [suggestedData, members]);
+
+  const modalUsers: UserSuggestion[] = useMemo(
+    () => modalSuggestedData?.items || [],
+    [modalSuggestedData]
+  );
+
+  const handleManualRefresh = () => {
+    setRefreshSeed((prev) => prev + 1);
+  };
+
+  const handleInviteUser = async (u: UserSuggestion) => {
+    if (!communitySlug) {
+      showToast(
+        "Community is still syncing. Refresh and try inviting again.",
+        true
+      );
+      return;
+    }
+
+    const exists = members.some(
+      (m) =>
+        m.status !== "Cancelled" &&
+        (m.userId === u.id ||
+          m.username.toLowerCase() === u.username.toLowerCase())
+    );
+    if (exists) {
+      showToast(`${u.name} already has a membership or pending invite.`);
+      return;
+    }
+
+    setInvitingUserId(u.id);
+    try {
+      await inviteMutation.mutateAsync({
+        idOrSlug: communitySlug,
+        userId: u.id,
+      });
+      await Promise.all([
+        refetchMembers(),
+        refetchSuggestions(),
+        showInviteModal ? refetchModalSuggestions() : Promise.resolve(),
+      ]);
+      showToast(
+        `Invitation sent to ${u.name} (${u.username}). They'll see it in their Notifications.`
+      );
+    } catch (err: any) {
+      const apiMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Could not send invitation. Make sure you are signed in.";
+      showToast(
+        Array.isArray(apiMsg) ? apiMsg.join(", ") : String(apiMsg),
+        true
+      );
+    } finally {
+      setInvitingUserId(null);
+    }
+  };
+
+  const handleCancelPendingInvite = async (member: CommunityMember) => {
+    if (!communitySlug || !member.userId) {
+      showToast("Unable to cancel invitation right now.", true);
+      return;
+    }
+
+    setCancellingMemberId(member.id);
+    try {
+      await cancelInviteMutation.mutateAsync({
+        idOrSlug: communitySlug,
+        userId: member.userId,
+      });
+      await Promise.all([refetchMembers(), refetchSuggestions()]);
+      showToast(`Invitation to ${member.name} cancelled.`);
+    } catch (err: any) {
+      const apiMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to cancel invitation.";
+      showToast(
+        Array.isArray(apiMsg) ? apiMsg.join(", ") : String(apiMsg),
+        true
+      );
+    } finally {
+      setCancellingMemberId(null);
+    }
+  };
+
+  const handleExportCSV = () => {
+    if (filteredMembers.length === 0) {
+      showToast("No members to export yet.");
+      return;
+    }
+
+    const headers = ["Name", "Username", "Status", "Join Details", "Community"];
+    const rows = filteredMembers.map((m) => [
+      `"${m.name.replace(/"/g, '""')}"`,
+      `"${m.username.replace(/"/g, '""')}"`,
+      `"${m.status}"`,
+      `"${m.joinDate.replace(/"/g, '""')}"`,
+      `"${communityName.replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((r) => r.join(",")),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(communitySlug || "community")}-members-${
+      new Date().toISOString().split("T")[0]
+    }.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredMembers.length} member(s) to CSV.`);
+  };
+
+  const getStatusBadgeClasses = (status: CommunityMember["status"]) => {
+    switch (status) {
+      case "Active":
+        return "bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/30";
+      case "Pending Invite":
+        return "bg-blue-500/15 text-blue-400 border border-blue-500/30";
+      case "Expiring soon":
+        return "bg-[#f5c94d]/15 text-[#f5c94d] border border-[#f5c94d]/30";
+      case "Cancelled":
+        return "bg-red-500/15 text-red-400 border border-red-500/30";
+    }
+  };
 
   return (
-    <div className="w-full text-white space-y-6 pt-2">
-      {/* Dev / Reviewer Toggle */}
-      <div className="flex justify-end">
+    <div className="w-full max-w-[780px] text-white space-y-6 pt-1">
+      {/* Toast Notification */}
+      {toastState && (
+        <div
+          className={cn(
+            "fixed top-20 right-6 z-50 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-xl animate-in slide-in-from-top duration-200 max-w-sm",
+            toastState.isError
+              ? "bg-red-500 text-white"
+              : "bg-[#f5c94d] text-black"
+          )}
+        >
+          {toastState.isError ? (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          ) : (
+            <Check className="h-4 w-4 shrink-0" />
+          )}
+          <span>{toastState.message}</span>
+        </div>
+      )}
+
+      {/* Shareable Community Invitation Link */}
+      <CommunityInviteBar
+        communitySlug={communitySlug}
+        communityName={communityName}
+        variant="card"
+      />
+
+      {/* Search + Invite + Export Row */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+          <input
+            type="text"
+            placeholder="Search members or find any @username on LocalBuka to invite..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-2xl border border-white/10 bg-[#1a1a1a] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-white/35 focus:border-[#f5c94d] focus:outline-none"
+          />
+        </div>
+
         <button
           type="button"
-          onClick={() => setIsEmpty(!isEmpty)}
-          className="text-xs text-white/50 hover:text-[#FBBE15] transition-colors underline cursor-pointer"
+          onClick={() => setShowInviteModal(true)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#f5c94d] px-4 py-2.5 text-xs font-bold text-black hover:bg-[#eab308] active:scale-95 transition-all cursor-pointer shrink-0"
         >
-          {isEmpty ? "Switch to filled state (1,200)" : "Switch to empty state (0)"}
+          <UserPlus className="h-4 w-4" />
+          <span>Invite Member</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleExportCSV}
+          className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-white/10 bg-[#1f1f1f] px-4 py-2.5 text-xs font-semibold text-white/90 hover:bg-white/10 active:scale-95 transition-all cursor-pointer shrink-0"
+        >
+          <Download className="h-4 w-4" />
+          <span>Export CSV</span>
         </button>
       </div>
 
-      {isEmpty ? (
-        /* ================= EMPTY STATE (0 MEMBERS) ================= */
-        <div className="w-full space-y-8">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white font-['Plus_Jakarta_Sans',sans-serif]">
-            All Members (0)
-          </h2>
-
-          <div className="w-full min-h-[460px] flex flex-col items-center justify-center text-center py-12">
-            {/* Exact Vector-25.svg from Figma */}
-            <div className="mb-6 flex items-center justify-center">
-              <svg
-                width="160"
-                height="160"
-                viewBox="0 0 196 196"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="shrink-0"
-              >
-                <path
-                  d="M183.628 75.9675C180.329 72.52 176.916 68.9675 175.63 65.8438C174.44 62.9825 174.37 58.24 174.3 53.6462C174.169 45.1062 174.029 35.4287 167.3 28.7C160.571 21.9712 150.894 21.8312 142.354 21.7C137.76 21.63 133.018 21.56 130.156 20.37C127.041 19.0837 123.48 15.6712 120.032 12.3725C113.995 6.57125 107.135 0 98 0C88.865 0 82.0137 6.57125 75.9675 12.3725C72.52 15.6712 68.9675 19.0837 65.8438 20.37C63 21.56 58.24 21.63 53.6462 21.7C45.1062 21.8312 35.4287 21.9712 28.7 28.7C21.9712 35.4287 21.875 45.1062 21.7 53.6462C21.63 58.24 21.56 62.9825 20.37 65.8438C19.0837 68.9587 15.6712 72.52 12.3725 75.9675C6.57125 82.005 0 88.865 0 98C0 107.135 6.57125 113.986 12.3725 120.032C15.6712 123.48 19.0837 127.033 20.37 130.156C21.56 133.018 21.63 137.76 21.7 142.354C21.8312 150.894 21.9712 160.571 28.7 167.3C35.4287 174.029 45.1062 174.169 53.6462 174.3C58.24 174.37 62.9825 174.44 65.8438 175.63C68.9587 176.916 72.52 180.329 75.9675 183.628C82.005 189.429 88.865 196 98 196C107.135 196 113.986 189.429 120.032 183.628C123.48 180.329 127.033 176.916 130.156 175.63C133.018 174.44 137.76 174.37 142.354 174.3C150.894 174.169 160.571 174.029 167.3 167.3C174.029 160.571 174.169 150.894 174.3 142.354C174.37 137.76 174.44 133.018 175.63 130.156C176.916 127.041 180.329 123.48 183.628 120.032C189.429 113.995 196 107.135 196 98C196 88.865 189.429 82.0137 183.628 75.9675ZM98 154C95.9233 154 93.8932 153.384 92.1665 152.23C90.4398 151.077 89.094 149.437 88.2993 147.518C87.5045 145.6 87.2966 143.488 87.7018 141.452C88.1069 139.415 89.1069 137.544 90.5754 136.075C92.0438 134.607 93.9147 133.607 95.9515 133.202C97.9883 132.797 100.1 133.005 102.018 133.799C103.937 134.594 105.577 135.94 106.73 137.667C107.884 139.393 108.5 141.423 108.5 143.5C108.5 146.285 107.394 148.955 105.425 150.925C103.455 152.894 100.785 154 98 154ZM105 111.37V112C105 113.857 104.263 115.637 102.95 116.95C101.637 118.263 99.8565 119 98 119C96.1435 119 94.363 118.263 93.0503 116.95C91.7375 115.637 91 113.857 91 112V105C91 103.143 91.7375 101.363 93.0503 100.05C94.363 98.7375 96.1435 98 98 98C109.576 98 119 90.125 119 80.5C119 70.875 109.576 63 98 63C86.4238 63 77 70.875 77 80.5V84C77 85.8565 76.2625 87.637 74.9497 88.9497C73.637 90.2625 71.8565 91 70 91C68.1435 91 66.363 90.2625 65.0503 88.9497C63.7375 87.637 63 85.8565 63 84V80.5C63 63.1312 78.6975 49 98 49C117.302 49 133 63.1312 133 80.5C133 95.7075 120.96 108.439 105 111.37Z"
-                  fill="#FBBE15"
-                />
-              </svg>
-            </div>
-
-            <p
-              style={{
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                fontWeight: 600,
-                fontSize: "22px",
-                lineHeight: "140%",
-                letterSpacing: "-0.02em",
-                textAlign: "center",
-                color: "#FFFFFF",
-              }}
-              className="m-0"
+      {/* Filter Pills + Counter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+          {STATUS_FILTERS.map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setStatusFilter(filter)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap",
+                statusFilter === filter
+                  ? "bg-[#f5c94d] text-black font-bold"
+                  : "bg-[#242424] text-white/70 hover:bg-[#2f2f2f] hover:text-white"
+              )}
             >
-              You have no active members
+              {filter}
+            </button>
+          ))}
+        </div>
+
+        <span className="text-[11px] text-white/45">
+          {filteredMembers.length} of {members.length}{" "}
+          {members.length === 1 ? "member" : "members"}
+        </span>
+      </div>
+
+      {/* Members List */}
+      <div className="divide-y divide-white/8 rounded-2xl border border-white/8 bg-[#18181a] overflow-hidden">
+        {isLoadingMembers ? (
+          <div className="p-10 flex items-center justify-center gap-2 text-xs text-white/50">
+            <Loader2 className="h-4 w-4 animate-spin text-[#f5c94d]" />
+            <span>Loading members...</span>
+          </div>
+        ) : filteredMembers.length === 0 ? (
+          <div className="p-8 text-center space-y-2">
+            <Users className="h-7 w-7 text-white/30 mx-auto" />
+            <p className="text-sm font-semibold text-white">
+              {searchQuery.trim()
+                ? `No joined members match "${searchQuery.trim()}"`
+                : "No matching members yet"}
+            </p>
+            <p className="text-xs text-white/50">
+              {searchQuery.trim()
+                ? "See matching registered LocalBuka accounts below to send them an invite."
+                : "Invite people below or share your community link above to grow your members."}
             </p>
           </div>
-        </div>
-      ) : (
-        /* ================= FILLED STATE (MEMBERS TABLE) ================= */
-        <div className="w-full max-w-[860px] space-y-6">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white font-['Plus_Jakarta_Sans',sans-serif]">
-            All Members (1,200)
-          </h2>
-
-          <div className="rounded-[22px] overflow-hidden bg-[#1c1c1c] border border-white/5 shadow-2xl">
-            <div className="bg-[#1f1f1f] px-6 sm:px-8 py-4">
-              <div className="grid grid-cols-12 items-center text-xs sm:text-sm font-semibold text-white/90">
-                <div className="col-span-5 sm:col-span-5">User name</div>
-                <div className="col-span-4 sm:col-span-4 text-center sm:text-left">
-                  Join Date
-                </div>
-                <div className="col-span-3 sm:col-span-3 text-right">
-                  Membership status
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-[#000000] px-6 sm:px-8 py-2 divide-y divide-[#1c1c1c]">
-              {MEMBERS_DATA.map((member) => (
-                <div
-                  key={member.id}
-                  className="grid grid-cols-12 items-center py-4 hover:bg-white/[0.02] transition-colors"
-                >
-                  <div className="col-span-5 sm:col-span-5 flex items-center gap-3.5 min-w-0 pr-2">
-                    <div className="relative h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full overflow-hidden bg-[#242424]">
-                      <Image
-                        src={member.avatar}
-                        alt={member.name}
-                        fill
-                        className="object-cover"
-                        sizes="36px"
-                      />
-                    </div>
-                    <span className="truncate text-xs sm:text-sm font-medium text-white">
+        ) : (
+          filteredMembers.map((member) => (
+            <div
+              key={member.id}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 hover:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <MemberAvatar src={member.avatar} name={member.name} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-semibold text-white truncate">
                       {member.name}
                     </span>
+                    <span className="text-xs text-[#f5c94d] truncate">
+                      {member.username}
+                    </span>
                   </div>
-
-                  <div className="col-span-4 sm:col-span-4 text-xs sm:text-sm text-[#b0b0b0] text-center sm:text-left">
+                  <p className="text-[11px] text-white/45 truncate">
                     {member.joinDate}
-                  </div>
-
-                  <div className="col-span-3 sm:col-span-3 flex justify-end">
-                    {member.status === "Active" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#102417] border border-[#22c55e]/30 px-3.5 py-1 text-[11px] sm:text-xs font-medium text-[#4ade80]">
-                        <span className="h-2 w-2 rounded-full bg-[#22c55e]" />
-                        Active
-                      </span>
-                    )}
-
-                    {member.status === "Cancelled" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#291212] border border-[#ef4444]/30 px-3.5 py-1 text-[11px] sm:text-xs font-medium text-[#ef4444]">
-                        <span className="h-2 w-2 rounded-full bg-[#ef4444]" />
-                        Cancelled
-                      </span>
-                    )}
-
-                    {member.status === "Expiring soon" && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#291e0a] border border-[#f59e0b]/30 px-3.5 py-1 text-[11px] sm:text-xs font-medium text-[#f59e0b]">
-                        <span className="h-2 w-2 rounded-full bg-[#f59e0b]" />
-                        Expiring soon
-                      </span>
-                    )}
-                  </div>
+                  </p>
                 </div>
-              ))}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 flex-wrap pl-12 sm:pl-0">
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[11px] font-semibold",
+                    getStatusBadgeClasses(member.status)
+                  )}
+                >
+                  {member.status}
+                </span>
+                {member.status === "Pending Invite" && (
+                  <button
+                    type="button"
+                    disabled={cancellingMemberId === member.id}
+                    onClick={() => void handleCancelPendingInvite(member)}
+                    className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-colors disabled:opacity-40 cursor-pointer"
+                    title="Cancel invitation"
+                    aria-label={`Cancel invitation for ${member.name}`}
+                  >
+                    {cancellingMemberId === member.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <X className="h-3 w-3" />
+                    )}
+                    <span>Cancel</span>
+                  </button>
+                )}
+                {member.status === "Cancelled" && member.userId && (
+                  <button
+                    type="button"
+                    disabled={invitingUserId === member.userId}
+                    onClick={() =>
+                      void handleInviteUser({
+                        id: member.userId!,
+                        name: member.name,
+                        username: member.username,
+                        avatar: member.avatar || null,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-full border border-[#f5c94d]/40 bg-[#f5c94d]/15 px-2.5 py-1 text-[11px] font-semibold text-[#f5c94d] hover:bg-[#f5c94d] hover:text-black transition-colors disabled:opacity-40 cursor-pointer"
+                    title="Send a new invitation"
+                  >
+                    {invitingUserId === member.userId ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      "Re-invite"
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Platform User Search Results / Suggested People to Invite */}
+      <div
+        className={cn(
+          "rounded-2xl border p-5 space-y-4 transition-colors",
+          searchQuery.trim()
+            ? "border-[#f5c94d]/35 bg-[#1b1b1e]"
+            : "border-white/8 bg-[#18181a]"
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-white">
+              {searchQuery.trim()
+                ? `Registered LocalBuka Users Matching "${searchQuery.trim()}"`
+                : "Suggested People to Invite"}
+            </h3>
+            <p className="text-[11px] text-white/45 mt-0.5">
+              {searchQuery.trim() ? (
+                "Tap Invite to send a community invitation straight to their Notifications"
+              ) : (
+                <>
+                  Updates every hour
+                  {countdownLabel ? ` · ${countdownLabel}` : ""}
+                  {typeof suggestedData?.totalAvailable === "number" &&
+                  suggestedData.totalAvailable > 0
+                    ? ` · ${suggestedData.totalAvailable} people available`
+                    : ""}
+                </>
+              )}
+            </p>
+          </div>
+
+          {!searchQuery.trim() && (
+            <button
+              type="button"
+              disabled={isFetchingSuggestions}
+              onClick={handleManualRefresh}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#232326] px-3 py-1.5 text-[11px] font-semibold text-white/80 hover:bg-white/10 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              title="Load a new batch of suggested people"
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isFetchingSuggestions && "animate-spin text-[#f5c94d]"
+                )}
+              />
+              <span>Refresh</span>
+            </button>
+          )}
+        </div>
+
+        {isLoadingSuggestions ||
+        isFetchingSuggestions ||
+        searchQuery.trim() !== debouncedSearch ? (
+          <div className="flex items-center justify-center py-6 gap-2 text-xs text-white/50">
+            <Loader2 className="h-4 w-4 animate-spin text-[#f5c94d]" />
+            <span>
+              {searchQuery.trim()
+                ? `Searching LocalBuka for "${searchQuery.trim()}"...`
+                : "Loading people to invite..."}
+            </span>
+          </div>
+        ) : suggestedUsers.length === 0 ? (
+          <p className="text-xs text-white/45">
+            {debouncedSearch
+              ? `No unjoined registered accounts found matching "${debouncedSearch}". You can also share your invite link above.`
+              : "No more unjoined users available to suggest right now."}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {suggestedUsers.map((u) => {
+              const isInviting = invitingUserId === u.id;
+              return (
+                <div
+                  key={u.id}
+                  className="flex items-center justify-between gap-2.5 rounded-xl bg-[#202022] border border-white/8 px-3 py-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <MemberAvatar src={u.avatar} name={u.name} size="sm" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">
+                        {u.name}
+                      </div>
+                      <div className="text-[10.5px] text-white/50 truncate">
+                        {u.username}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isInviting}
+                    onClick={() => void handleInviteUser(u)}
+                    className="rounded-full bg-[#f5c94d]/15 border border-[#f5c94d]/40 px-3 py-1 text-[11px] font-bold text-[#f5c94d] hover:bg-[#f5c94d] hover:text-black transition-all disabled:opacity-50 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                  >
+                    {isInviting ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>Sending</span>
+                      </>
+                    ) : (
+                      "Invite"
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Invite Member Modal */}
+      {showInviteModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          onClick={() => setShowInviteModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-white/10 bg-[#1a1a1c] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Invite Member
+                </h3>
+                <p className="text-xs text-white/50">
+                  Search people on LocalBuka to invite to {communityName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(false)}
+                className="rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white cursor-pointer"
+                aria-label="Close invite modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+              <input
+                type="text"
+                autoFocus
+                placeholder="Search by name or @username..."
+                value={inviteSearch}
+                onChange={(e) => setInviteSearch(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-[#242428] pl-9 pr-4 py-2.5 text-xs text-white placeholder-white/40 focus:border-[#f5c94d] focus:outline-none"
+              />
+            </div>
+
+            <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+              {isSearchingModalUsers ||
+              inviteSearch.trim() !== debouncedInviteSearch ? (
+                <div className="flex items-center justify-center py-8 text-xs text-white/50 gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#f5c94d]" />
+                  <span>Searching registered users...</span>
+                </div>
+              ) : modalUsers.length === 0 ? (
+                <p className="py-6 text-center text-xs text-white/50">
+                  {debouncedInviteSearch
+                    ? `No users found matching "${debouncedInviteSearch}".`
+                    : "No unjoined users found."}
+                </p>
+              ) : (
+                modalUsers.map((u) => {
+                  const existingMember = members.find(
+                    (m) =>
+                      m.status !== "Cancelled" &&
+                      (m.userId === u.id ||
+                        m.username.toLowerCase() === u.username.toLowerCase())
+                  );
+                  const isInviting = invitingUserId === u.id;
+                  return (
+                    <div
+                      key={u.id}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-[#242428] border border-white/8 p-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <MemberAvatar src={u.avatar} name={u.name} size="sm" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">
+                            {u.name}
+                          </div>
+                          <div className="text-[11px] text-[#f5c94d] truncate">
+                            {u.username}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={Boolean(existingMember) || isInviting}
+                        onClick={() => void handleInviteUser(u)}
+                        className="rounded-full bg-[#f5c94d] px-3.5 py-1 text-[11px] font-bold text-black hover:bg-[#eab308] disabled:opacity-45 cursor-pointer shrink-0 inline-flex items-center gap-1"
+                      >
+                        {isInviting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : existingMember?.status === "Pending Invite" ? (
+                          "Invited"
+                        ) : existingMember ? (
+                          "Member"
+                        ) : (
+                          "Invite"
+                        )}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

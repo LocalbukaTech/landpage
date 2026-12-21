@@ -1,425 +1,1573 @@
-'use client';
+"use client";
 
-import { useState, Suspense, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { MainLayout } from '@/components/layout/MainLayout';
-import { CreatorCommunityCarousel } from '@/components/community/CreatorCommunityCarousel';
-import { CreatorCommunityForm } from '@/components/community/CreatorCommunityForm';
-import { CreatorPaymentPortal } from '@/components/community/CreatorPaymentPortal';
-import { CommunityExploreList } from '@/components/community/CommunityExploreList';
-import { CommunityMembershipsList } from '@/components/community/CommunityMembershipsList';
-import { CreatorDashboard } from '@/components/community/CreatorDashboard';
-import { CreatorCommunityApprovedCard } from '@/components/community/CreatorCommunityApprovedCard';
-import { CreatorCommunityRejectedCard } from '@/components/community/CreatorCommunityRejectedCard';
-import { CreatorCommunityChangesRequestedCard } from '@/components/community/CreatorCommunityChangesRequestedCard';
-import { CommunityMobileShowcase } from '@/components/community/mobile/CommunityMobileShowcase';
-import { DashboardTab } from '@/components/community/types';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useEffect, useRef, Suspense } from "react";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Check,
+  Lock,
+  LayoutDashboard,
+  Compass,
+  ArrowLeft,
+  Plus,
+  Clock,
+  Loader2,
+  LogIn,
+} from "lucide-react";
+import { MainLayout } from "@/components/layout/MainLayout";
+import { useAuth } from "@/context/AuthContext";
+import { CreatorDashboard } from "@/components/community/CreatorDashboard";
+import {
+  CreatorCommunityForm,
+  CreatorCommunityFormData,
+} from "@/components/community/CreatorCommunityForm";
+import { CreatorCommunityCarousel } from "@/components/community/CreatorCommunityCarousel";
+import { CreatorPaymentPortal } from "@/components/community/CreatorPaymentPortal";
+import { CreatorCommunityApprovedCard } from "@/components/community/CreatorCommunityApprovedCard";
+import { CommunityInviteBar } from "@/components/community/CommunityInviteBar";
+import { CreatorCommunityChangesRequestedCard } from "@/components/community/CreatorCommunityChangesRequestedCard";
+import { CreatorCommunityRejectedCard } from "@/components/community/CreatorCommunityRejectedCard";
+import { CommunityMembershipsList } from "@/components/community/CommunityMembershipsList";
+import { PaymentCheckoutCard } from "@/components/community/PaymentCheckoutCard";
+import { DashboardTab } from "@/components/community/types";
+import { cn } from "@/lib/utils";
+import { CommunityItem } from "@/lib/api/services/community.service";
+import {
+  useExploreCommunities,
+  useCreateCommunity,
+  useMyCreatedCommunities,
+} from "@/lib/api/services/community.hooks";
+import { useToast } from "@/hooks/use-toast";
 
-type CommunityTab = 'recommended' | 'trending' | 'free' | 'paid' | 'creator' | 'memberships' | 'mobile';
+type CommunityTab = "Recommended" | "Trending" | "Free" | "Paid";
+type CreatorStep =
+  | "form"
+  | "payment"
+  | "pending"
+  | "approved"
+  | "changes-requested"
+  | "rejected"
+  | "dashboard";
 
-function CommunityContent() {
-  const { toast } = useToast();
+const CREATOR_COMMUNITY_STORAGE_KEY = "localbuka_creator_community_v1";
+
+const SEED_PLACEHOLDER_SLUGS = new Set([
+  "nigeria-food",
+  "chef-amaka",
+  "street-food",
+  "baking-desserts",
+  "suya-grill",
+]);
+
+const DEFAULT_CREATOR_DATA: CreatorCommunityFormData = {
+  name: "",
+  bio: "",
+  category: "free",
+  avatar: "/images/community/cover-1.jpg",
+  coverImage: "/images/community/cover-1.jpg",
+  costBracket: "base_2k",
+  pricePerMonth: 2000,
+  yearlyPrice: 20000,
+  billingSchedule: "monthly",
+  payoutSchedule: "7_day_hold",
+  scheduledLaunchDate: "",
+  primaryPaymentMethod: "paystack",
+  paymentPlatforms: ["paystack", "card", "bank_transfer"],
+  payoutAccount: {
+    bankCode: "zenith",
+    bankName: "Zenith Bank PLC",
+    accountNumber: "",
+    accountName: "",
+  },
+  paymentLinks: {
+    paystack: "",
+    flutterwave: "",
+    stripe: "",
+    custom: "",
+  },
+  benefits: [
+    "Exclusive recipes and weekly cook-along sessions",
+    "Private food spot recommendations & tasting invites",
+    "Direct Q&A and priority community badge",
+  ],
+};
+
+const tabs: CommunityTab[] = [
+  "Recommended",
+  "Trending",
+  "Free",
+  "Paid",
+];
+
+function resolveSafeCommunityImage(community: CommunityItem): string {
+  const candidates = [community.coverImage, community.avatar, community.image];
+  for (const c of candidates) {
+    if (c && typeof c === "string" && c.trim() && !c.trim().startsWith("blob:")) {
+      return c.trim();
+    }
+  }
+  return "/images/community/food-table.jpg";
+}
+
+const COMMUNITY_COPY = {
+  plus: [
+    "Exclusive recipes, tutorials, and cook-alongs from the creator.",
+    "Private food spot recommendations.",
+  ],
+};
+
+function CommunityPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const stateParam = searchParams.get('state');
-  const emptyParam = searchParams.get('empty');
-  const tabParam = searchParams.get('tab')?.toLowerCase();
-  const viewParam = searchParams.get('view')?.toLowerCase();
-  const stepParam = searchParams.get('step')?.toLowerCase();
-  const statusParam = searchParams.get('status')?.toLowerCase();
+  const { toast } = useToast();
+  const { isAuthenticated, openAuthModal } = useAuth();
+  const createCommunityMutation = useCreateCommunity();
 
-  const isForceEmpty = stateParam === 'empty' || emptyParam === 'true';
+  const fromUrlView = searchParams.get("view");
+  const initialMode: "creator" | "explore" | "memberships" =
+    fromUrlView === "creator" || fromUrlView === "memberships" || fromUrlView === "explore"
+      ? fromUrlView
+      : "explore";
+  const [viewMode, setViewMode] = useState<"creator" | "explore" | "memberships">(
+    initialMode
+  );
 
-  // Map subtab query param to CreatorDashboard tab
-  const initialDashboardTab = useMemo<DashboardTab>(() => {
-    if (tabParam === 'content' || tabParam === 'content and feed management') return 'Content and feed management';
-    if (tabParam === 'members') return 'Members';
-    if (tabParam === 'monetization') return 'Monetization';
-    if (tabParam === 'overview') return 'Overview';
-    if (tabParam === 'settings') return 'Settings';
-    return 'Members';
-  }, [tabParam]);
-
-  // Determine initial active community tab
-  const initialTab: CommunityTab = useMemo(() => {
-    if (viewParam === 'mobile' || tabParam === 'mobile') {
-      return 'mobile';
-    }
+  // Sync viewMode if URL ?view=... changes via top bar / external navigation
+  useEffect(() => {
     if (
-      viewParam === 'creator' ||
-      tabParam === 'creator' ||
-      Boolean(statusParam) ||
-      ['content', 'members', 'monetization', 'overview', 'settings'].includes(tabParam || '')
+      fromUrlView === "explore" ||
+      fromUrlView === "creator" ||
+      fromUrlView === "memberships"
     ) {
-      return 'creator';
+      setViewMode(fromUrlView);
     }
-    if (tabParam && ['recommended', 'trending', 'free', 'paid', 'memberships', 'mobile'].includes(tabParam)) {
-      return tabParam as CommunityTab;
+  }, [fromUrlView]);
+
+  const stepParam = searchParams.get("step") || searchParams.get("status");
+  const initialStep: CreatorStep =
+    stepParam === "payment"
+      ? "payment"
+      : stepParam === "approved"
+      ? "approved"
+      : stepParam === "changes-requested"
+      ? "changes-requested"
+      : stepParam === "rejected"
+      ? "rejected"
+      : stepParam === "dashboard" || searchParams.get("tab")
+      ? "dashboard"
+      : "form";
+  const [creatorStep, setCreatorStep] = useState<CreatorStep>(initialStep);
+
+  const [creatorData, setCreatorData] = useState<CreatorCommunityFormData>(
+    DEFAULT_CREATOR_DATA
+  );
+  const [clientOrigin, setClientOrigin] = useState<string>("");
+  const hasHydratedStorageRef = useRef(false);
+  const mobilePillBarRef = useRef<HTMLDivElement | null>(null);
+
+  // Restore saved localStorage state strictly AFTER hydration to prevent React hydration error #418
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setClientOrigin(window.location.origin);
+    try {
+      if (!fromUrlView) {
+        const storedView = window.localStorage.getItem("localbuka_community_last_view");
+        if (storedView === "creator" || storedView === "memberships") {
+          setViewMode(storedView);
+        }
+      }
+      if (!stepParam && !searchParams.get("tab")) {
+        const storedStep = window.localStorage.getItem("localbuka_community_last_step");
+        if (storedStep === "dashboard") {
+          setCreatorStep("dashboard");
+        }
+      }
+      const saved = window.localStorage.getItem(CREATOR_COMMUNITY_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const isLegacyDummy =
+          parsed?.name === "Chef Tolu's VIP Kitchen" ||
+          parsed?.paymentLinks?.paystack?.includes("chef-tolu-s-vip-kitchen");
+        if (isLegacyDummy) {
+          window.localStorage.removeItem(CREATOR_COMMUNITY_STORAGE_KEY);
+        } else {
+          if (parsed?.name === "Nigma's Kitc" || parsed?.name === "Nigma's Kitche") {
+            parsed.name = "Nigma's Kitchen";
+            window.localStorage.setItem(CREATOR_COMMUNITY_STORAGE_KEY, JSON.stringify(parsed));
+          }
+          if (parsed?.payoutAccount?.accountNumber === "2083948192") {
+            parsed.payoutAccount.accountNumber = "";
+          }
+          if (parsed?.payoutAccount?.accountName === "Tolu Olawale") {
+            parsed.payoutAccount.accountName = "";
+          }
+          if (typeof parsed?.avatar === "string" && parsed.avatar.trim().startsWith("blob:")) {
+            parsed.avatar = DEFAULT_CREATOR_DATA.avatar;
+          }
+          if (typeof parsed?.coverImage === "string" && parsed.coverImage.trim().startsWith("blob:")) {
+            parsed.coverImage = DEFAULT_CREATOR_DATA.coverImage;
+          }
+          setCreatorData({
+            ...DEFAULT_CREATOR_DATA,
+            scheduledLaunchDate: new Date().toISOString().split("T")[0],
+            ...parsed,
+          });
+        }
+      } else {
+        setCreatorData((prev) => ({
+          ...prev,
+          scheduledLaunchDate: prev.scheduledLaunchDate || new Date().toISOString().split("T")[0],
+        }));
+      }
+    } catch {
+      // ignore storage errors
+    } finally {
+      hasHydratedStorageRef.current = true;
     }
-    return 'recommended';
-  }, [tabParam, viewParam, statusParam]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const tabParamKey = `${tabParam ?? ''}_${viewParam ?? ''}_${statusParam ?? ''}`;
-  const [userTab, setUserTab] = useState<{ key: string; tab: CommunityTab } | null>(null);
-  const activeTab: CommunityTab = userTab && userTab.key === tabParamKey ? userTab.tab : initialTab;
-  const setActiveTab = (tab: CommunityTab) => setUserTab({ key: tabParamKey, tab });
+  // Sync viewMode and creatorStep with URL query string and localStorage after mount hydration
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasHydratedStorageRef.current) return;
+    try {
+      window.localStorage.setItem("localbuka_community_last_view", viewMode);
+      window.localStorage.setItem("localbuka_community_last_step", creatorStep);
+      const params = new URLSearchParams(window.location.search);
+      if (viewMode !== "explore") {
+        params.set("view", viewMode);
+      } else {
+        params.delete("view");
+      }
+      if (viewMode === "creator" && creatorStep) {
+        params.set("step", creatorStep);
+      } else {
+        params.delete("step");
+      }
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, "", nextUrl);
+    } catch {}
+  }, [viewMode, creatorStep]);
 
-  const initialCreatorStep = useMemo<'approved' | 'rejected' | 'changes-requested' | 'dashboard' | 'form' | 'payment'>(() => {
-    if (stepParam === 'form' || statusParam === 'form') return 'form';
-    if (stepParam === 'payment' || statusParam === 'payment') return 'payment';
-    if (statusParam === 'approved' || stepParam === 'approved' || statusParam === 'live') return 'approved';
-    if (statusParam === 'changes-requested' || stepParam === 'changes-requested' || statusParam === 'changes_requested') return 'changes-requested';
-    if (statusParam === 'rejected' || stepParam === 'rejected' || statusParam === 'not-approved' || statusParam === 'not_approved') return 'rejected';
-    if (stepParam === 'dashboard' || ['content', 'members', 'monetization', 'overview', 'settings'].includes(tabParam || '')) {
-      return 'dashboard';
+  const [selectedManagedSlug, setSelectedManagedSlug] = useState<string | null>(null);
+
+  const saveCreatorData = (next: CreatorCommunityFormData) => {
+    setCreatorData(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          CREATOR_COMMUNITY_STORAGE_KEY,
+          JSON.stringify(next)
+        );
+      } catch {
+        // ignore storage quota errors
+      }
     }
-    return 'approved';
-  }, [stepParam, statusParam, tabParam]);
-
-  const creatorParamKey = `${stepParam ?? ''}_${statusParam ?? ''}_${tabParam ?? ''}`;
-  const [userCreatorStep, setUserCreatorStep] = useState<{
-    key: string;
-    step: 'approved' | 'rejected' | 'changes-requested' | 'dashboard' | 'form' | 'payment';
-  } | null>(null);
-  const creatorStep =
-    userCreatorStep && userCreatorStep.key === creatorParamKey ? userCreatorStep.step : initialCreatorStep;
-  const setCreatorStep = (step: 'approved' | 'rejected' | 'changes-requested' | 'dashboard' | 'form' | 'payment') => {
-    setUserCreatorStep({ key: creatorParamKey, step });
   };
-  const [creatorData, setCreatorData] = useState<{
-    name: string;
-    bio: string;
-    avatar: string;
-    category: 'free' | 'paid';
-  }>({
-    name: '',
-    bio: '',
-    avatar: '/images/community/avatar-1.png',
-    category: 'paid',
-  });
 
-  const handleSelectPaidPlan = (data: {
-    name: string;
-    bio: string;
-    category: 'free' | 'paid';
-    avatar: string;
-  }) => {
-    setCreatorData(data);
-    setCreatorStep('payment');
-  };
+  // Tab from URL if specified
+  const tabParam = searchParams.get("tab");
+  const initialDashboardTab: DashboardTab =
+    tabParam === "content"
+      ? "Content and feed management"
+      : tabParam === "members"
+      ? "Members"
+      : tabParam === "monetization"
+      ? "Monetization"
+      : tabParam === "overview"
+      ? "Overview"
+      : "Overview";
 
-  const handleSelectFreePlan = (data: {
-    name: string;
-    bio: string;
-    category: 'free' | 'paid';
-    avatar: string;
-  }) => {
-    setCreatorData(data);
-    toast({
-      title: 'Community Created! 🎉',
-      description: 'Your free LocalBuka community has been registered successfully.',
+  // Explore view state
+  const [activeTab, setActiveTab] = useState<CommunityTab>("Recommended");
+
+  // Auto-scroll active mobile category pill into view when switching modes/tabs
+  useEffect(() => {
+    const activeEl = mobilePillBarRef.current?.querySelector<HTMLElement>(
+      '[data-active-pill="true"]'
+    );
+    activeEl?.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: "smooth",
     });
-    setCreatorStep('dashboard');
+  }, [viewMode, creatorStep, activeTab]);
+  const [showModal, setShowModal] = useState(false);
+  const [selectedCommunity, setSelectedCommunity] = useState<CommunityItem | null>(null);
+  const [isCheckingOut, setIsCheckingOut] = useState(
+    searchParams.get("checkout") === "true"
+  );
+
+  // Live API data (filtering out the 5 initial seed placeholder communities and stale test duplicates)
+  const { data, isLoading } = useExploreCommunities({ tab: activeTab });
+  const {
+    data: myCreatedCommunities,
+    isLoading: isLoadingMyCommunities,
+  } = useMyCreatedCommunities(isAuthenticated);
+  const validMyCreatedCommunities = isAuthenticated
+    ? (myCreatedCommunities ?? []).filter(
+        (c) =>
+          c.slug !== "nigma-s-kitche" &&
+          c.name !== "Nigma's Kitche" &&
+          c.id !== "e66d6895-d9a1-4be5-88d5-ae7bef7df176"
+      )
+    : [];
+  const latestCreatedCommunity =
+    (selectedManagedSlug
+      ? validMyCreatedCommunities.find((c) => c.slug === selectedManagedSlug)
+      : null) ||
+    validMyCreatedCommunities.find((c) => c.status === "approved") ||
+    validMyCreatedCommunities[0] ||
+    null;
+
+  // Persist authoritative backend community details to localStorage (no synchronous setState inside effect)
+  useEffect(() => {
+    if (!latestCreatedCommunity || typeof window === "undefined") return;
+    try {
+      const next: CreatorCommunityFormData = {
+        ...creatorData,
+        name: latestCreatedCommunity.name || creatorData.name,
+        bio: latestCreatedCommunity.description || creatorData.bio,
+        category: latestCreatedCommunity.isFree ? "free" : "paid",
+        avatar:
+          latestCreatedCommunity.avatar ||
+          latestCreatedCommunity.coverImage ||
+          creatorData.avatar,
+        coverImage:
+          latestCreatedCommunity.coverImage ||
+          latestCreatedCommunity.avatar ||
+          creatorData.coverImage,
+        pricePerMonth: latestCreatedCommunity.isFree
+          ? 0
+          : latestCreatedCommunity.priceAmount || creatorData.pricePerMonth,
+        yearlyPrice: latestCreatedCommunity.isFree
+          ? 0
+          : latestCreatedCommunity.yearlyPriceAmount || creatorData.yearlyPrice,
+        benefits:
+          latestCreatedCommunity.benefits && latestCreatedCommunity.benefits.length > 0
+            ? latestCreatedCommunity.benefits
+            : creatorData.benefits,
+      };
+      window.localStorage.setItem(CREATOR_COMMUNITY_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, [latestCreatedCommunity, creatorData]);
+  const communities: CommunityItem[] = (data?.items ?? []).filter(
+    (c) =>
+      !SEED_PLACEHOLDER_SLUGS.has(c.slug) &&
+      c.slug !== "nigma-s-kitche" &&
+      c.name !== "Nigma's Kitche" &&
+      c.id !== "e66d6895-d9a1-4be5-88d5-ae7bef7df176"
+  );
+
+  // Determine the real admin-driven review status from backend (if creator has submitted a community)
+  const backendStatus = latestCreatedCommunity?.status;
+  const effectiveCreatorStep: CreatorStep = (() => {
+    // Allow explicit form editing or active dashboard if approved
+    if (creatorStep === "form" || creatorStep === "payment") {
+      return creatorStep;
+    }
+    if (creatorStep === "dashboard") {
+      if (backendStatus === "rejected") return "rejected";
+      if (backendStatus === "changes_requested") return "changes-requested";
+      return "dashboard";
+    }
+    if (backendStatus === "pending" || backendStatus === "in_review") {
+      return "pending";
+    }
+    if (backendStatus === "changes_requested") return "changes-requested";
+    if (backendStatus === "rejected") return "rejected";
+    if (backendStatus === "approved") return "approved";
+    return creatorStep;
+  })();
+
+  const handleSelectFreePlan = (formData: CreatorCommunityFormData) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to create and manage your community.",
+      });
+      openAuthModal();
+      return;
+    }
+    saveCreatorData(formData);
+    createCommunityMutation.mutate(
+      {
+        name: formData.name,
+        description: formData.bio,
+        category: "free",
+        pricePerMonth: 0,
+        pricePerYear: 0,
+        coverImage: formData.coverImage || formData.avatar,
+        avatar: formData.avatar,
+        benefits: formData.benefits,
+      },
+      {
+        onSuccess: (res: any) => {
+          const created = res?.data ?? res;
+          if (created?.slug) {
+            setSelectedManagedSlug(created.slug);
+          }
+          const status = created?.status;
+          const feedback = created?.adminFeedback;
+          if (status === "approved") {
+            toast({
+              title: "Community Auto-Approved & Live! 🎉",
+              description: `${formData.name} passed automated quality checks and is now live.`,
+            });
+            setCreatorStep("approved");
+          } else if (status === "changes_requested") {
+            toast({
+              title: "Quick Updates Needed",
+              description:
+                feedback ||
+                "Please refine your community details and resubmit.",
+              variant: "destructive",
+            });
+            setCreatorStep("changes-requested");
+          } else if (status === "rejected") {
+            toast({
+              title: "Community Not Approved",
+              description:
+                feedback ||
+                "This submission did not meet LocalBuka community guidelines.",
+              variant: "destructive",
+            });
+            setCreatorStep("rejected");
+          } else {
+            toast({
+              title: "Community Submitted for Review",
+              description: `${formData.name} has been submitted for review.`,
+            });
+            setCreatorStep("pending");
+          }
+        },
+        onError: (err: any) => {
+          toast({
+            title: "Unable to create community",
+            description:
+              err?.response?.data?.message ||
+              err?.message ||
+              "Please check your details and try again.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
+  const handleSelectPaidPlan = (formData: CreatorCommunityFormData) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to create and manage your community.",
+      });
+      openAuthModal();
+      return;
+    }
+    saveCreatorData(formData);
+    setCreatorStep("payment");
   };
 
   const handlePaymentSuccess = () => {
-    setCreatorStep('dashboard');
+    createCommunityMutation.mutate(
+      {
+        name: creatorData.name,
+        description: creatorData.bio,
+        category: "paid",
+        costBracket: creatorData.costBracket,
+        pricePerMonth: Math.max(2000, creatorData.pricePerMonth || 2000),
+        pricePerYear: Math.max(2000, creatorData.pricePerMonth || 2000) * 10,
+        billingSchedule: creatorData.billingSchedule,
+        payoutSchedule: creatorData.payoutSchedule,
+        primaryPaymentMethod: creatorData.primaryPaymentMethod,
+        paymentPlatforms: creatorData.paymentPlatforms,
+        payoutAccount: creatorData.payoutAccount,
+        paymentLinks: creatorData.paymentLinks,
+        coverImage: creatorData.coverImage || creatorData.avatar,
+        avatar: creatorData.avatar,
+        benefits: creatorData.benefits,
+      },
+      {
+        onSuccess: (res: any) => {
+          const created = res?.data ?? res;
+          if (created?.slug) {
+            setSelectedManagedSlug(created.slug);
+          }
+          const status = created?.status;
+          if (status === "approved") {
+            toast({
+              title: "Paid Community Submitted & Approved!",
+              description: `${creatorData.name} (₦${Math.max(
+                2000,
+                creatorData.pricePerMonth || 2000
+              ).toLocaleString("en-NG")}/mo) is now configured with ${
+                creatorData.payoutAccount.bankName
+              }.`,
+            });
+            setCreatorStep("approved");
+          } else if (status === "changes_requested") {
+            setCreatorStep("changes-requested");
+          } else if (status === "rejected") {
+            setCreatorStep("rejected");
+          } else {
+            setCreatorStep("pending");
+          }
+        },
+        onError: (err: any) => {
+          toast({
+            title: "Unable to create paid community",
+            description:
+              err?.response?.data?.message ||
+              err?.message ||
+              "Please check your details and try again.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
   };
 
-  if (isForceEmpty) {
-    return (
-      <div className='w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-2 flex flex-col min-h-[calc(100vh-140px)] space-y-6'>
-        {/* Page Header */}
-        <div className='pb-4 border-b border-white/10'>
-          <h1 className='text-2xl sm:text-3xl font-extrabold text-white tracking-tight'>
-            Community
-          </h1>
-        </div>
+  const handleCardClick = (community: CommunityItem) => {
+    setSelectedCommunity(community);
+    if (!community.isFree) {
+      // Option to show preview modal or navigate to detail
+      setShowModal(true);
+    } else {
+      router.push(`/community/${community.slug || community.id}`);
+    }
+  };
 
-        {/* Exact Centered Empty State matching Figma */}
-        <div className='flex-1 flex flex-col items-center justify-center py-12'>
-          <div
-            className='flex flex-col items-center justify-center text-center mx-auto'
-            style={{
-              maxWidth: '430px',
-              width: '100%',
-              gap: '24px',
-            }}
-          >
-            {/* Exact Figma Vector-11 icon (Community silhouettes) */}
-            <div className='flex items-center justify-center shrink-0'>
-              <svg
-                width='70'
-                height='45'
-                viewBox='0 0 70 45'
-                fill='none'
-                xmlns='http://www.w3.org/2000/svg'
-                style={{ width: '70px', height: '45px' }}
-              >
-                <path
-                  d='M33.9543 30.8962C36.7025 28.5862 38.6737 25.4869 39.6007 22.0186C40.5277 18.5502 40.3655 14.8807 39.1362 11.5077C37.9069 8.13462 35.6699 5.22127 32.7287 3.16271C29.7874 1.10415 26.2842 0 22.6941 0C19.1041 0 15.6008 1.10415 12.6596 3.16271C9.71834 5.22127 7.48137 8.13462 6.25206 11.5077C5.02275 14.8807 4.86058 18.5502 5.78756 22.0186C6.71453 25.4869 8.68578 28.5862 11.434 30.8962C7.1426 32.8366 3.42367 35.8502 0.635934 39.6462C0.121041 40.3479 -0.0940409 41.2253 0.0380037 42.0855C0.170048 42.9457 0.638403 43.7182 1.34004 44.2331C2.04167 44.748 2.9191 44.9631 3.77932 44.8311C4.63953 44.699 5.41206 44.2307 5.92695 43.529C7.85671 40.8935 10.3806 38.7499 13.2938 37.2723C16.2071 35.7947 19.4276 35.0247 22.6941 35.0247C25.9607 35.0247 29.1812 35.7947 32.0944 37.2723C35.0077 38.7499 37.5316 40.8935 39.4613 43.529C39.9762 44.231 40.7489 44.6997 41.6094 44.832C42.4698 44.9643 43.3476 44.7494 44.0496 44.2345C44.7516 43.7196 45.2203 42.9469 45.3526 42.0865C45.4849 41.226 45.27 40.3482 44.7551 39.6462C41.9657 35.8507 38.246 32.8373 33.9543 30.8962ZM11.7566 17.5142C11.7566 15.351 12.3981 13.2363 13.5999 11.4376C14.8018 9.63898 16.51 8.2371 18.5085 7.40926C20.5071 6.58143 22.7063 6.36483 24.8279 6.78686C26.9496 7.20888 28.8985 8.25058 30.4281 9.78021C31.9578 11.3099 32.9995 13.2587 33.4215 15.3804C33.8435 17.5021 33.6269 19.7012 32.7991 21.6998C31.9712 23.6984 30.5693 25.4066 28.7707 26.6084C26.972 27.8102 24.8574 28.4517 22.6941 28.4517C19.7933 28.4517 17.0113 27.2994 14.9602 25.2482C12.909 23.197 11.7566 20.415 11.7566 17.5142ZM68.1121 44.2208C67.7647 44.4761 67.3705 44.6604 66.9519 44.7632C66.5332 44.8661 66.0985 44.8854 65.6724 44.8201C65.2463 44.7549 64.8372 44.6063 64.4685 44.3829C64.0999 44.1595 63.7789 43.8656 63.5238 43.5181C61.5893 40.8876 59.0644 38.7477 56.1522 37.2708C53.2401 35.0209 46.7566 35.0142C45.8864 35.0142 45.0518 34.6685 44.4364 34.0531C43.8211 33.4378 43.4754 32.6032 43.4754 31.7329C43.4754 30.8627 43.8211 30.0281 44.4364 29.4128C45.0518 28.7974 45.8864 28.4517 46.7566 28.4517C48.3112 28.4489 49.8474 28.1148 51.2627 27.4715C52.6779 26.8283 53.9398 25.8908 54.9642 24.7214C55.9886 23.5521 56.752 22.1778 57.2034 20.6901C57.6548 19.2025 57.7839 17.6358 57.5821 16.0943C57.3803 14.5529 56.8522 13.0722 56.033 11.7509C55.2138 10.4296 54.1224 9.29817 52.8315 8.43195C51.5406 7.56573 50.0799 6.98465 48.5467 6.72744C47.0135 6.47024 45.4431 6.54283 43.9402 6.94037C43.5205 7.06181 43.0807 7.09818 42.6467 7.04735C42.2127 6.99653 41.7932 6.85953 41.4129 6.64439C41.0325 6.42926 40.699 6.14032 40.4318 5.79454C40.1647 5.44875 39.9692 5.05309 39.8571 4.63077C39.7449 4.20844 39.7182 3.76797 39.7785 3.33518C39.8389 2.9024 39.9851 2.48603 40.2085 2.11051C40.432 1.73499 40.7282 1.40788 41.0797 1.14839C41.4313 0.888887 41.8312 0.702224 42.2559 0.599351C46.0989 -0.418931 50.1741 -0.0983023 53.8107 1.50845C57.4472 3.11521 60.4282 5.91231 62.263 9.43928C64.0978 12.9662 64.677 17.0128 63.9052 20.9129C63.1334 24.8129 61.0566 28.3339 58.0168 30.8962C62.3082 32.8366 66.0271 35.8502 68.8148 39.6462C69.326 40.3468 69.5391 41.2213 69.4074 42.0785C69.2757 42.9358 68.81 43.706 68.1121 44.2208Z'
-                  fill='#5C5C5C'
-                />
-              </svg>
-            </div>
-
-            {/* Texts container */}
-            <div className='flex flex-col items-center gap-2 max-w-[360px]'>
-              <h3
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  fontWeight: 700,
-                  fontSize: '20px',
-                  lineHeight: '140%',
-                  color: 'white',
-                  margin: 0,
-                }}
-              >
-                No communities yet
-              </h3>
-
-              <p
-                style={{
-                  fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  fontWeight: 400,
-                  fontSize: '14px',
-                  lineHeight: '140%',
-                  color: '#9ca3af',
-                  margin: 0,
-                }}
-              >
-                There&apos;s nothing here right now. Check back soon, or start your own community around the food you love.
-              </p>
-            </div>
-
-            {/* Action button */}
-            <button
-              onClick={() => {
-                setActiveTab('creator');
-                setCreatorStep('form');
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '12px 32px',
-                borderRadius: '12px',
-                background: '#FFC533',
-                color: '#111',
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
-                fontWeight: 700,
-                fontSize: '14px',
-                border: 'none',
-                cursor: 'pointer',
-                transition: 'opacity 0.2s',
-              }}
-              className='hover:opacity-90 active:scale-95'
-            >
-              Create a community
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const handleStartCheckout = () => {
+    setShowModal(false);
+    if (selectedCommunity) {
+      router.push(`/community/${selectedCommunity.slug || selectedCommunity.id}/subscribe`);
+    } else {
+      setIsCheckingOut(true);
+    }
+  };
 
   return (
-    <div className='w-full max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-2 space-y-6'>
-      {/* Page Header */}
-      <div className='pb-4 border-b border-white/10 flex items-center justify-between'>
-        <h1 className='text-2xl sm:text-3xl font-extrabold text-white tracking-tight'>
-          Community
-        </h1>
-        {activeTab === 'creator' && (
-          <div className='flex items-center gap-3'>
-            {/* Dev / Reviewer Switcher */}
-            <div className='flex items-center gap-2 text-xs text-white/50 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10'>
-              <span className='text-white/40'>State:</span>
+    <MainLayout>
+      {/* ── UNIFIED RESPONSIVE COMMUNITY LAYOUT (Mobile + Tablet + Desktop) ── */}
+      <div className="w-full shrink-0 max-w-[1240px] mx-auto px-3 sm:px-6 md:px-8 pt-2.5 sm:pt-6 pb-28 md:pb-10 text-white overflow-x-clip">
+        {/* ── Responsive Top Header with View Mode Switcher (Mobile + Desktop) ── */}
+        <div className="sticky top-0 z-20 -mx-3 px-3 pt-2 pb-3 mb-3 md:static md:mx-0 md:px-0 md:pt-0 md:pb-5 md:mb-7 bg-[#1a1a1a]/95 backdrop-blur-md md:bg-transparent flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 border-b border-white/8">
+          <div className="hidden md:block space-y-0.5 min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white">
+              Community
+            </h1>
+            <p className="text-sm text-zinc-400 leading-snug">
+              Discover food communities, connect with creators, and share authentic dishes
+            </p>
+          </div>
+
+          <div className="w-full md:w-auto">
+            <div className="flex md:inline-flex items-center justify-between md:justify-start gap-1 rounded-full bg-[#202020] p-1 border border-white/5 overflow-x-auto scrollbar-none">
               <button
-                type='button'
-                onClick={() => setCreatorStep('rejected')}
-                className={`hover:text-[#FFC533] cursor-pointer transition-colors ${
-                  creatorStep === 'rejected' ? 'text-[#FFC533] font-semibold underline' : ''
-                }`}
+                type="button"
+                onClick={() => {
+                  setViewMode("explore");
+                  setIsCheckingOut(false);
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "explore"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
               >
-                Not approved
+                <Compass className="h-3.5 w-3.5 shrink-0" />
+                <span>Explore</span>
               </button>
-              <span>|</span>
               <button
-                type='button'
-                onClick={() => setCreatorStep('changes-requested')}
-                className={`hover:text-[#FFC533] cursor-pointer transition-colors ${
-                  creatorStep === 'changes-requested' ? 'text-[#FFC533] font-semibold underline' : ''
-                }`}
+                type="button"
+                onClick={() => {
+                  setViewMode("creator");
+                  setCreatorStep("form");
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "creator" && creatorStep !== "dashboard"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
               >
-                Changes requested
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>Creator Community</span>
               </button>
-              <span>|</span>
               <button
-                type='button'
-                onClick={() => setCreatorStep('approved')}
-                className={`hover:text-[#FFC533] cursor-pointer transition-colors ${
-                  creatorStep === 'approved' ? 'text-[#FFC533] font-semibold underline' : ''
-                }`}
+                type="button"
+                onClick={() => {
+                  setViewMode("creator");
+                  setCreatorStep("dashboard");
+                }}
+                className={cn(
+                  "flex-1 md:flex-initial flex items-center justify-center gap-1.5 rounded-full px-3 md:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0",
+                  viewMode === "creator" && creatorStep === "dashboard"
+                    ? "bg-[#f5c94d] text-black shadow-sm font-bold"
+                    : "text-white/60 hover:text-white"
+                )}
               >
-                Approved
-              </button>
-              <span>|</span>
-              <button
-                type='button'
-                onClick={() => setCreatorStep('dashboard')}
-                className={`hover:text-[#FFC533] cursor-pointer transition-colors ${
-                  creatorStep === 'dashboard' ? 'text-[#FFC533] font-semibold underline' : ''
-                }`}
-              >
-                Dashboard
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
+                <span>Creator Dashboard</span>
               </button>
             </div>
-            {creatorStep === 'dashboard' && (
+          </div>
+        </div>
+
+        {/* ── Mobile Top Category Pill Strip (Shown in Explore & Memberships) ── */}
+        {(viewMode === "explore" || viewMode === "memberships") && (
+        <div
+          ref={mobilePillBarRef}
+          className="md:hidden mb-4 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3"
+        >
+          {tabs.map((tab) => {
+            const isTabActive = viewMode === "explore" && !isCheckingOut && activeTab === tab;
+            return (
               <button
-                onClick={() => setCreatorStep('form')}
-                className='px-3.5 py-1.5 bg-white/10 hover:bg-white/15 text-white/80 hover:text-white font-medium text-xs rounded-lg transition-all'
+                key={tab}
+                type="button"
+                data-active-pill={isTabActive ? "true" : undefined}
+                onClick={() => {
+                  setViewMode("explore");
+                  setActiveTab(tab);
+                  setIsCheckingOut(false);
+                }}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+                  isTabActive
+                    ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                    : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+                )}
               >
-                + Create New Community
+                {tab}
               </button>
+            );
+          })}
+          <button
+            type="button"
+            data-active-pill={viewMode === "memberships" ? "true" : undefined}
+            onClick={() => setViewMode("memberships")}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0",
+              viewMode === "memberships"
+                ? "bg-[#FFC533] text-black font-bold shadow-sm"
+                : "bg-[#262626] text-white/75 hover:bg-[#303030]"
+            )}
+          >
+            My memberships
+          </button>
+        </div>
+        )}
+
+        {/* ── View 0: My Memberships ── */}
+        {viewMode === "memberships" && (
+          <CommunityMembershipsList onBack={() => setViewMode("explore")} />
+        )}
+
+        {/* ── View 1: Creator Community Creation, Payment, Review & Management Dashboard ── */}
+        {viewMode === "creator" && (
+          <div className="space-y-6">
+            {/* Read-Only Process Progress Bar only on desktop during pre-dashboard onboarding */}
+            {effectiveCreatorStep !== "dashboard" && (
+              <div className="hidden md:flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#202020] border border-white/8 px-4 py-3">
+                <div className="flex items-center gap-2 flex-wrap text-xs">
+                  <span className="text-white/40 font-medium mr-1">
+                    Process:
+                  </span>
+                  {[
+                    {
+                      label: "1. Setup Community",
+                      active: effectiveCreatorStep === "form",
+                      done: effectiveCreatorStep !== "form",
+                    },
+                    {
+                      label: "2. Admin Review",
+                      active:
+                        effectiveCreatorStep === "pending" ||
+                        effectiveCreatorStep === "changes-requested" ||
+                        effectiveCreatorStep === "rejected",
+                      done: effectiveCreatorStep === "approved",
+                    },
+                    {
+                      label: "3. Approved & Live",
+                      active: effectiveCreatorStep === "approved",
+                      done: false,
+                    },
+                  ].map((step) => (
+                    <span
+                      key={step.label}
+                      className={cn(
+                        "rounded-full px-3 py-1 text-xs font-semibold select-none inline-flex items-center gap-1.5",
+                        step.active
+                          ? "bg-[#f5c94d] text-black font-bold"
+                          : step.done
+                          ? "bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/30"
+                          : "bg-white/5 text-white/45"
+                      )}
+                    >
+                      {step.done && <Check className="h-3 w-3 stroke-[3]" />}
+                      <span>{step.label}</span>
+                    </span>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setViewMode("explore")}
+                  className="text-xs text-white/60 hover:text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back to Explore</span>
+                </button>
+              </div>
+            )}
+
+            {/* Step 1: Create Community Form */}
+            {effectiveCreatorStep === "form" && (
+              <div className="flex flex-col lg:flex-row w-full max-w-[1080px] mx-auto bg-transparent lg:bg-[#1a1a1a] lg:rounded-[25px] overflow-hidden lg:shadow-2xl lg:border lg:border-white/8">
+                {/* Mobile / Tablet Compact Hero Banner matching Figma */}
+                <div className="lg:hidden mb-1">
+                  <CreatorCommunityCarousel variant="mobile" />
+                </div>
+                {/* Desktop Full-Height Side Carousel */}
+                <div className="hidden lg:block lg:w-[420px] lg:flex-shrink-0 min-h-[420px]">
+                  <CreatorCommunityCarousel variant="desktop" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <CreatorCommunityForm
+                    initialData={
+                      backendStatus === "changes_requested" ? creatorData : undefined
+                    }
+                    onSelectPaidPlan={handleSelectPaidPlan}
+                    onSelectFreePlan={handleSelectFreePlan}
+                    isSubmitting={createCommunityMutation.isPending}
+                    isAuthenticated={isAuthenticated}
+                    onRequireAuth={openAuthModal}
+                    existingCommunity={
+                      latestCreatedCommunity &&
+                      backendStatus !== "changes_requested" &&
+                      backendStatus !== "rejected"
+                        ? {
+                            name: latestCreatedCommunity.name,
+                            slug: latestCreatedCommunity.slug,
+                          }
+                        : null
+                    }
+                    onGoToDashboard={() => setCreatorStep("dashboard")}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Payment Method & Gateway Portal (Paid Tier) */}
+            {effectiveCreatorStep === "payment" && (
+              <div className="py-2">
+                <CreatorPaymentPortal
+                  creatorDetails={creatorData}
+                  onBack={() => setCreatorStep("form")}
+                  onSuccess={handlePaymentSuccess}
+                  onGoToDashboard={() => {
+                    handlePaymentSuccess();
+                    setCreatorStep("pending");
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Step 2B: Pending Admin Review Screen */}
+            {effectiveCreatorStep === "pending" && (
+              <div className="w-full max-w-[780px] mx-auto rounded-[28px] border border-[#f5c94d]/30 bg-[#1a1a1a] p-8 sm:p-10 text-center space-y-6 shadow-2xl">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d] border border-[#f5c94d]/30">
+                  <Clock className="h-8 w-8" />
+                </div>
+                <div className="space-y-2 max-w-lg mx-auto">
+                  <h2 className="text-2xl font-bold text-white">
+                    Submitted &amp; Pending Admin Review
+                  </h2>
+                  <p className="text-sm text-zinc-400 leading-relaxed">
+                    <strong className="text-white">
+                      {latestCreatedCommunity?.name || creatorData.name}
+                    </strong>{" "}
+                    has been sent to the LocalBuka Admin team. Once an administrator reviews and approves your community, you&apos;ll receive a notification and your community will go live on Explore.
+                  </p>
+                </div>
+                <div className="max-w-xl mx-auto text-left">
+                  <CommunityInviteBar
+                    communitySlug={latestCreatedCommunity?.slug}
+                    communityName={latestCreatedCommunity?.name || creatorData.name}
+                    variant="card"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("explore")}
+                    className="rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer"
+                  >
+                    Back to Explore
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreatorStep("form")}
+                    className="rounded-full bg-white/10 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition-all cursor-pointer"
+                  >
+                    Edit Submission
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Approved & Live Status Card (Only shown when Admin approves) */}
+            {effectiveCreatorStep === "approved" && (
+              <CreatorCommunityApprovedCard
+                communityName={
+                  latestCreatedCommunity?.name || creatorData.name || "Your Community"
+                }
+                communitySlug={latestCreatedCommunity?.slug}
+                liveSince="Today"
+                price={
+                  (latestCreatedCommunity ? latestCreatedCommunity.isFree : creatorData.category === "free")
+                    ? "Free"
+                    : `₦${Math.max(
+                        2000,
+                        latestCreatedCommunity?.priceAmount || creatorData.pricePerMonth || 2000
+                      ).toLocaleString("en-NG")}/${
+                        creatorData.billingSchedule === "yearly"
+                          ? "yr"
+                          : creatorData.billingSchedule === "quarterly"
+                          ? "qtr"
+                          : "mo"
+                      }`
+                }
+                payoutAccountSummary={
+                  (latestCreatedCommunity ? latestCreatedCommunity.isFree : creatorData.category === "free")
+                    ? "Free Community (No Payout Fee)"
+                    : creatorData.payoutAccount.accountNumber
+                    ? `${creatorData.payoutAccount.bankName} · ${creatorData.payoutAccount.accountNumber}`
+                    : "Not configured yet"
+                }
+                paymentLink={
+                  latestCreatedCommunity?.slug && clientOrigin
+                    ? `${clientOrigin}/community/${latestCreatedCommunity.slug}`
+                    : creatorData.paymentLinks.paystack ||
+                      creatorData.paymentLinks.custom
+                }
+                onGoToCommunity={() => setCreatorStep("dashboard")}
+                onCreateNew={() => setCreatorStep("form")}
+              />
+            )}
+
+            {/* Step 4: Changes Requested Status Card (Admin-driven) */}
+            {effectiveCreatorStep === "changes-requested" && (
+              <CreatorCommunityChangesRequestedCard
+                reviewDate="Recently reviewed"
+                caseId={latestCreatedCommunity?.slug?.toUpperCase() || "REVIEW"}
+                summaryMessage="An administrator reviewed your community submission. Update the requested items below and resubmit."
+                feedbackMessage={
+                  (latestCreatedCommunity as any)?.adminFeedback ||
+                  "Please review your community description, cover image, and guidelines before resubmitting."
+                }
+                changeItems={[
+                  { label: "Address admin feedback above", status: "pending" },
+                  { label: "Name, bio and category", status: "updated" },
+                ]}
+                onEditAndResubmit={() => setCreatorStep("form")}
+              />
+            )}
+
+            {/* Step 5: Not Approved / Rejected Status Card (Admin-driven) */}
+            {effectiveCreatorStep === "rejected" && (
+              <CreatorCommunityRejectedCard
+                reviewDate="Recently reviewed"
+                caseId={latestCreatedCommunity?.slug?.toUpperCase() || "REVIEW"}
+                rejectionReason="This community didn't meet our requirements and can't be published."
+                feedbackMessage={
+                  (latestCreatedCommunity as any)?.adminFeedback ||
+                  "Your community submission did not meet LocalBuka's community guidelines."
+                }
+                actionMessage="You can create a new community that complies with LocalBuka's community guidelines or reach out to Support for clarification."
+                onCreateNewCommunity={() => setCreatorStep("form")}
+                onContactSupport={() => router.push("/contact")}
+              />
+            )}
+
+            {/* Step 6: Creator Management Dashboard */}
+            {effectiveCreatorStep === "dashboard" && (
+              !isAuthenticated ? (
+                <div className="w-full max-w-[680px] mx-auto rounded-[28px] border border-white/10 bg-[#1a1a1a] p-8 sm:p-10 text-center space-y-5 shadow-2xl">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d] border border-[#f5c94d]/30">
+                    <LogIn className="h-7 w-7" />
+                  </div>
+                  <div className="space-y-2 max-w-md mx-auto">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white">
+                      Sign in to manage your community
+                    </h2>
+                    <p className="text-sm text-zinc-400 leading-relaxed">
+                      Sign in with the LocalBuka account you used to create your community to view members, send invites, and publish posts.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal()}
+                      className="rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("explore")}
+                      className="rounded-full bg-white/10 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition-all cursor-pointer"
+                    >
+                      Back to Explore
+                    </button>
+                  </div>
+                </div>
+              ) : isLoadingMyCommunities ? (
+                <div className="w-full max-w-[680px] mx-auto rounded-[28px] border border-white/10 bg-[#1a1a1a] p-12 text-center space-y-3">
+                  <Loader2 className="h-8 w-8 animate-spin text-[#f5c94d] mx-auto" />
+                  <p className="text-sm text-zinc-400">
+                    Loading your community dashboard...
+                  </p>
+                </div>
+              ) : !latestCreatedCommunity ? (
+                <div className="w-full max-w-[680px] mx-auto rounded-[28px] border border-white/10 bg-[#1a1a1a] p-8 sm:p-10 text-center space-y-5 shadow-2xl">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d] border border-[#f5c94d]/30">
+                    <LayoutDashboard className="h-7 w-7" />
+                  </div>
+                  <div className="space-y-2 max-w-md mx-auto">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white">
+                      You haven&apos;t created a community yet
+                    </h2>
+                    <p className="text-sm text-zinc-400 leading-relaxed">
+                      Launch your own food community first to unlock your Creator Dashboard, share dishes, and invite LocalBuka members.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setCreatorStep("form")}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4 stroke-[2.5]" />
+                      <span>Create Community</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("explore")}
+                      className="rounded-full bg-white/10 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/15 transition-all cursor-pointer"
+                    >
+                      Explore Communities
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <CreatorDashboard
+                  initialTab={initialDashboardTab}
+                  community={{
+                    ...creatorData,
+                    name: latestCreatedCommunity.name,
+                    bio: latestCreatedCommunity.description || "",
+                    category: latestCreatedCommunity.isFree ? "free" : "paid",
+                    avatar:
+                      latestCreatedCommunity.avatar ||
+                      latestCreatedCommunity.coverImage ||
+                      creatorData.avatar,
+                    coverImage:
+                      latestCreatedCommunity.coverImage ||
+                      latestCreatedCommunity.avatar ||
+                      creatorData.coverImage,
+                    pricePerMonth: latestCreatedCommunity.isFree
+                      ? 0
+                      : latestCreatedCommunity.priceAmount || 2000,
+                    yearlyPrice: latestCreatedCommunity.isFree
+                      ? 0
+                      : latestCreatedCommunity.yearlyPriceAmount || 20000,
+                    benefits:
+                      latestCreatedCommunity.benefits &&
+                      latestCreatedCommunity.benefits.length > 0
+                        ? latestCreatedCommunity.benefits
+                        : creatorData.benefits,
+                  }}
+                  communitySlug={latestCreatedCommunity.slug}
+                  managedCommunities={validMyCreatedCommunities.map((c) => ({
+                    id: c.id,
+                    slug: c.slug,
+                    name: c.name,
+                    isFree: c.isFree,
+                  }))}
+                  onSelectCommunity={(slug) => setSelectedManagedSlug(slug)}
+                  onCreateNewCommunity={() => setCreatorStep("form")}
+                  onUpdateCommunity={(updates) =>
+                    saveCreatorData({ ...creatorData, ...updates })
+                  }
+                  onDeleteCommunity={() => {
+                    try {
+                      window.localStorage.removeItem("localbuka_creator_community_v1");
+                    } catch {
+                      // ignore
+                    }
+                    setSelectedManagedSlug(null);
+                    setCreatorStep("form");
+                    setViewMode("explore");
+                  }}
+                />
+              )
+            )}
+          </div>
+        )}
+
+        {/* ── View 2: Explore Member Feed & Checkout ── */}
+        {viewMode === "explore" && (
+          <div className="space-y-6">
+            {/* Desktop Filter Tabs Bar + "Create community" Yellow Button (Mobile uses top pill strip) */}
+            <div className="hidden md:flex flex-row items-center justify-between gap-3 border-b border-white/8 pb-4">
+              {/* Category Pills (horizontally scrollable on mobile, clean non-clipping fit on desktop) */}
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 -mx-3 px-3 sm:mx-0 sm:px-0 min-w-0 flex-1">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setIsCheckingOut(false);
+                    }}
+                    className={cn(
+                      "rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 inline-flex items-center gap-1.5",
+                      !isCheckingOut && activeTab === tab
+                        ? "bg-[#f5c94d] text-[#111111] font-bold shadow-[0_0_0_1px_rgba(245,201,77,0.4)]"
+                        : "bg-[#252525] text-white/70 hover:bg-[#2f2f2f] hover:text-white"
+                    )}
+                  >
+                    <span>{tab}</span>
+                    {tab === "Paid" && (
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                          !isCheckingOut && activeTab === "Paid"
+                            ? "bg-black/15 text-black"
+                            : "bg-[#f5c94d]/15 text-[#f5c94d]"
+                        )}
+                      >
+                        Coming Soon
+                      </span>
+                    )}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setViewMode("memberships")}
+                  className="rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 cursor-pointer shrink-0 bg-[#252525] text-white/70 hover:bg-[#2f2f2f] hover:text-white"
+                >
+                  My memberships
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode("creator");
+                  setCreatorStep("form");
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#f5c94d] px-4 sm:px-5 py-2.5 sm:py-2 text-xs sm:text-sm font-bold text-black hover:bg-[#eab308] active:scale-95 transition-all shadow-md cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4 stroke-[2.5]" />
+                <span>Create community</span>
+              </button>
+            </div>
+
+            {/* Inline Payment Checkout View */}
+            {isCheckingOut ? (
+              <div className="space-y-6 pt-2">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setIsCheckingOut(false)}
+                    className="inline-flex items-center gap-2 text-xs text-white/60 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Back to all communities</span>
+                  </button>
+                </div>
+
+                <PaymentCheckoutCard
+                  communityName={selectedCommunity?.name || "Community"}
+                  amount={selectedCommunity?.priceAmount || 2500}
+                  onCancel={() => setIsCheckingOut(false)}
+                  onSuccess={() => {
+                    setTimeout(() => {
+                      setIsCheckingOut(false);
+                      setViewMode("creator");
+                    }, 1200);
+                  }}
+                />
+              </div>
+            ) : activeTab === "Recommended" ? (
+              /* ── Standard Explore Flow: Recommended + Trending ── */
+              <div className="space-y-8 pt-1">
+                {/* Loading skeleton */}
+                {isLoading && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="animate-pulse bg-[#252525] rounded-2xl h-44 sm:h-52" />
+                    ))}
+                  </div>
+                )}
+
+                {/* 1. Recommended Section + Trending Section */}
+                {!isLoading && communities.length === 0 && (
+                  <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-[#1c1c1d] p-6 sm:p-12 text-center space-y-4">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d]">
+                      <Compass className="h-7 w-7" />
+                    </div>
+                    <div className="space-y-1.5 max-w-md mx-auto">
+                      <h3 className="text-xl font-bold text-white">
+                        No communities published yet
+                      </h3>
+                      <p className="text-xs sm:text-sm text-zinc-400">
+                        Be the first creator to launch a food community on LocalBuka and connect with food lovers.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode("creator");
+                        setCreatorStep("form");
+                      }}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4 stroke-[2.5]" />
+                      <span>Create First Community</span>
+                    </button>
+                  </div>
+                )}
+
+                {!isLoading && communities.length > 0 && (<>
+                <section className="space-y-3 sm:space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                      Recommended for you
+                    </h2>
+                  </div>
+
+                  {/* Mobile View (< md): Horizontal Touch Snap Slider */}
+                  <div className="flex items-stretch gap-3 overflow-x-auto pb-2 scrollbar-none -mx-3 px-3 snap-x md:hidden">
+                    {communities.slice(0, 4).map((community) => (
+                      <div
+                        key={community.slug || community.id}
+                        onClick={() => handleCardClick(community)}
+                        className="group snap-start shrink-0 w-[180px] rounded-2xl bg-[#1c1c1d] border border-white/8 overflow-hidden cursor-pointer hover:border-white/20 active:scale-[0.98] transition-all flex flex-col justify-between shadow-lg"
+                      >
+                        <div className="relative h-28 w-full bg-zinc-800">
+                          <Image
+                            src={resolveSafeCommunityImage(community)}
+                            alt={community.name}
+                            fill
+                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+                            sizes="200px"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+                          <div className="absolute top-2 left-2 rounded-full bg-black/50 backdrop-blur-md px-2 py-0.5 text-[9.5px] font-medium text-white/90 border border-white/10">
+                            {community.creator}
+                          </div>
+                        </div>
+
+                        <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
+                          <div className="space-y-1">
+                            <h3 className="text-sm font-bold text-white leading-snug line-clamp-2">
+                              {community.name}
+                            </h3>
+                            <p className="text-[11px] text-zinc-400">
+                              {community.members} · {community.posts}
+                            </p>
+                          </div>
+
+                          <div>
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-tight",
+                                community.isFree
+                                  ? "bg-[#22c55e]/15 text-[#74e3a4] ring-1 ring-[#22c55e]/30"
+                                  : "bg-[#f5c94d]/15 text-[#f5c94d] ring-1 ring-[#f5c94d]/30"
+                              )}
+                            >
+                              {community.price}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop View (≥ md): Responsive Multi-Column Grid */}
+                  <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+                    {communities.slice(0, 4).map((community) => (
+                      <article
+                        key={community.slug || community.id}
+                        onClick={() => handleCardClick(community)}
+                        className="group relative cursor-pointer overflow-hidden rounded-[20px] border border-white/8 bg-[#1c1c1d] shadow-[0_10px_35px_rgba(0,0,0,0.18)] hover:border-white/20 transition-all flex flex-col justify-between"
+                      >
+                        <div className="relative h-56 w-full overflow-hidden bg-zinc-800">
+                          <Image
+                            src={resolveSafeCommunityImage(community)}
+                            alt={community.name}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/90 via-[#111214]/15 to-transparent" />
+                          <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                            {community.creator}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3 p-4 pb-5 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <h3 className="text-lg font-bold leading-snug text-white line-clamp-1 group-hover:text-[#f5c94d] transition-colors">
+                              {community.name}
+                            </h3>
+                            <div className="flex items-center justify-between gap-2 text-xs text-white/60">
+                              <span>{community.members}</span>
+                              <span>{community.posts}</span>
+                            </div>
+                          </div>
+
+                          <div className="pt-2">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-3 py-1 text-xs font-semibold",
+                                community.isFree
+                                  ? "bg-[#22c55e]/15 text-[#74e3a4] ring-1 ring-[#22c55e]/30"
+                                  : "bg-[#f5c94d]/15 text-[#f5c94d] ring-1 ring-[#f5c94d]/30"
+                              )}
+                            >
+                              {community.price}
+                            </span>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                {/* 2. Trending Section */}
+                {communities.length > 4 && (
+                <section className="space-y-3 sm:space-y-4 pt-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                      Trending this week
+                    </h2>
+                  </div>
+
+                  {/* Mobile View (< md): Stacked Tap-able Rows */}
+                  <div className="space-y-2.5 md:hidden">
+                    {communities.slice(4).map((community) => (
+                      <div
+                        key={community.slug || community.id}
+                        onClick={() => handleCardClick(community)}
+                        className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#1c1c1d] border border-white/6 hover:border-white/15 cursor-pointer active:scale-[0.99] transition-all"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-zinc-800">
+                            <Image
+                              src={resolveSafeCommunityImage(community)}
+                              alt={community.name}
+                              fill
+                              className="object-cover"
+                              sizes="48px"
+                            />
+                          </div>
+
+                          <div className="min-w-0 space-y-0.5">
+                            <span className="text-[10px] text-zinc-400 font-medium truncate block">
+                              {community.creator}
+                            </span>
+                            <h3 className="text-sm font-bold text-white truncate leading-snug">
+                              {community.name}
+                            </h3>
+                            <p className="text-[11px] text-zinc-400">
+                              {community.members} · {community.posts}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-1 text-[10.5px] font-bold tracking-tight",
+                              community.isFree
+                                ? "bg-[#22c55e]/15 text-[#74e3a4] ring-1 ring-[#22c55e]/30"
+                                : "bg-[#f5c94d]/15 text-[#f5c94d] ring-1 ring-[#f5c94d]/30"
+                            )}
+                          >
+                            {community.price}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop View (≥ md): Multi-Column Grid */}
+                  <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+                    {communities.slice(4).map((community) => (
+                      <article
+                        key={community.slug || community.id}
+                        onClick={() => handleCardClick(community)}
+                        className="group relative cursor-pointer overflow-hidden rounded-[20px] border border-white/8 bg-[#1c1c1d] shadow-[0_10px_35px_rgba(0,0,0,0.18)] hover:border-white/20 transition-all flex flex-col justify-between"
+                      >
+                        <div className="relative h-56 w-full overflow-hidden bg-zinc-800">
+                          <Image
+                            src={resolveSafeCommunityImage(community)}
+                            alt={community.name}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/90 via-[#111214]/15 to-transparent" />
+                          <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                            {community.creator}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3 p-4 pb-5 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <h3 className="text-lg font-bold leading-snug text-white line-clamp-1 group-hover:text-[#f5c94d] transition-colors">
+                              {community.name}
+                            </h3>
+                            <div className="flex items-center justify-between gap-2 text-xs text-white/60">
+                              <span>{community.members}</span>
+                              <span>{community.posts}</span>
+                            </div>
+                          </div>
+
+                          <div className="pt-2">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-3 py-1 text-xs font-semibold",
+                                community.isFree
+                                  ? "bg-[#22c55e]/15 text-[#74e3a4] ring-1 ring-[#22c55e]/30"
+                                  : "bg-[#f5c94d]/15 text-[#f5c94d] ring-1 ring-[#f5c94d]/30"
+                              )}
+                            >
+                              {community.price}
+                            </span>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+                )}
+                </>)}
+              </div>
+            ) : (
+              /* ── Filtered Communities Grid (Trending / Free / Paid) ── */
+              <div className="mt-4 space-y-4">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  {activeTab === "Trending"
+                    ? "Trending this week"
+                    : activeTab === "Paid"
+                    ? "Exclusive Creator Communities"
+                    : "Free Communities"}
+                </h2>
+
+                {/* Loading skeleton */}
+                {isLoading && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="animate-pulse bg-[#252525] rounded-2xl h-48" />
+                    ))}
+                  </div>
+                )}
+
+                {!isLoading && communities.length === 0 && (
+                  <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-[#1c1c1d] p-6 sm:p-12 text-center space-y-4">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#f5c94d]/15 text-[#f5c94d]">
+                      {activeTab === "Paid" ? (
+                        <Lock className="h-6 w-6" />
+                      ) : (
+                        <Compass className="h-6 w-6" />
+                      )}
+                    </div>
+                    <h3 className="text-lg font-bold text-white">
+                      {activeTab === "Paid"
+                        ? "Paid Creator Communities · Coming Soon"
+                        : `No ${activeTab.toLowerCase()} communities created yet`}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
+                      {activeTab === "Paid"
+                        ? "Paid subscriptions (92% creator revenue share with Paystack & Korapay) are launching soon. You can create and join Free Communities right now!"
+                        : "Only real communities created by LocalBuka creators appear here. Be the first to create one!"}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode("creator");
+                        setCreatorStep("form");
+                      }}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#f5c94d] px-6 py-2.5 text-sm font-bold text-black hover:bg-[#eab308] transition-all cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4 stroke-[2.5]" />
+                      <span>Create Free Community</span>
+                    </button>
+                  </div>
+                )}
+
+                {!isLoading && communities.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
+                  {communities.map((community) => (
+                    <article
+                      key={community.slug || community.id}
+                      onClick={() => handleCardClick(community)}
+                      className="group relative cursor-pointer overflow-hidden rounded-[20px] border border-white/8 bg-[#1c1c1d] shadow-[0_10px_35px_rgba(0,0,0,0.18)] hover:border-white/20 transition-all flex flex-col justify-between"
+                    >
+                      <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-zinc-800">
+                        <Image
+                          src={resolveSafeCommunityImage(community)}
+                          alt={community.name}
+                          fill
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/90 via-[#111214]/15 to-transparent" />
+                        <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                          {community.creator}
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 p-4 pb-5 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1.5">
+                          <h3 className="text-base sm:text-lg font-bold leading-snug text-white line-clamp-1 group-hover:text-[#f5c94d] transition-colors">
+                            {community.name}
+                          </h3>
+                          <div className="flex items-center justify-between gap-2 text-xs text-white/60">
+                            <span>{community.members}</span>
+                            <span>{community.posts}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-3 py-1 text-xs font-semibold",
+                              community.isFree
+                                ? "bg-[#22c55e]/15 text-[#74e3a4] ring-1 ring-[#22c55e]/30"
+                                : "bg-[#f5c94d]/15 text-[#f5c94d] ring-1 ring-[#f5c94d]/30"
+                            )}
+                          >
+                            {community.price}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                )}
+              </div>
+            )}
+
+            {/* Explore Unlock Modal for Paid Community Selection */}
+            {showModal && selectedCommunity && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+                <div className="relative w-full max-w-[500px] rounded-[24px] border border-white/10 bg-[#1c1c1f] p-5 sm:p-7 shadow-[0_30px_90px_rgba(0,0,0,0.65)] animate-in fade-in zoom-in-95 duration-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="absolute right-4 top-4 w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium text-white/50 transition-colors hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    ✕
+                  </button>
+
+                  <div className="mx-auto mb-5 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border border-[#f5c94d]/50 bg-[#f5c94d] text-[#111111] shadow-[0_0_0_8px_rgba(245,201,77,0.12)]">
+                    <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-black/10">
+                      <Lock className="h-6 w-6 sm:h-7 sm:w-7" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-5 text-center">
+                    <div>
+                      <p className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                        {selectedCommunity.name}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-2xl border border-white/8 bg-[#252528] px-4 py-4 text-left text-white">
+                      <div className="flex items-center gap-2">
+                        <Lock className="h-4 w-4 text-[#f5c94d]" />
+                        <p className="text-base font-semibold">
+                          Members-only content
+                        </p>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-zinc-400">
+                        Subscribe to see exclusive dishes, tutorials, recipes and direct Q&amp;A.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5 text-left">
+                      <p className="text-xs sm:text-sm font-medium text-white/90">
+                        Unlock everything in this community:
+                      </p>
+                      <ul className="space-y-2 text-xs sm:text-sm text-zinc-300">
+                        {(selectedCommunity.benefits && selectedCommunity.benefits.length > 0
+                          ? selectedCommunity.benefits
+                          : COMMUNITY_COPY.plus
+                        ).map((item) => (
+                          <li key={item} className="flex items-start gap-2">
+                            <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#f5c94d] text-[10px] text-[#111111]">
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={handleStartCheckout}
+                        className="w-full rounded-xl bg-[#f5c94d] px-5 py-3 text-sm sm:text-base font-bold text-[#111111] transition-all hover:bg-[#efbe29] cursor-pointer shadow-lg active:scale-95"
+                      >
+                        Subscribe to unlock N{selectedCommunity.priceAmount.toLocaleString("en-NG")}/mo
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowModal(false);
+                          router.push(`/community/${selectedCommunity.slug || selectedCommunity.id}`);
+                        }}
+                        className="w-full py-2 text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                      >
+                        View community details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         )}
       </div>
-
-      {/* Sub-tabs Navigation */}
-      <div className='flex items-center gap-2 sm:gap-3 overflow-x-auto pb-2 scrollbar-none'>
-        {[
-          { id: 'recommended', label: 'Recommended' },
-          { id: 'trending', label: 'Trending' },
-          { id: 'free', label: 'Free' },
-          { id: 'paid', label: 'Paid' },
-          { id: 'creator', label: 'Creator community' },
-          { id: 'memberships', label: 'My memberships' },
-          { id: 'mobile', label: '📱 Mobile Screens' },
-        ].map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setActiveTab(tab.id as CommunityTab);
-              }}
-              className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'bg-[#FFC533] text-black shadow-md'
-                  : 'bg-[#262626] text-gray-300 hover:bg-[#333333] hover:text-white border border-white/5'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'mobile' ? (
-        <div className='py-2'>
-          <CommunityMobileShowcase
-            onSwitchToCreator={() => {
-              setActiveTab('creator');
-              setCreatorStep('dashboard');
-            }}
-          />
-        </div>
-      ) : activeTab === 'memberships' ? (
-        <div className='py-2'>
-          <CommunityMembershipsList onBack={() => setActiveTab('recommended')} />
-        </div>
-      ) : activeTab === 'creator' ? (
-        <div className='py-2'>
-          {creatorStep === 'rejected' && (
-            <CreatorCommunityRejectedCard
-              reviewDate='1 day ago'
-              caseId='CR-1041'
-              rejectionReason="This community didn't meet our requirements and can't be published."
-              feedbackMessage="Pricing described does not match LocalBuka's membership guidelines. This community cannot be published."
-              actionMessage="Pricing described does not match LocalBuka's membership guidelines. This community cannot be published."
-              onCreateNewCommunity={() => setCreatorStep('form')}
-              onContactSupport={() => {}}
-            />
-          )}
-
-          {creatorStep === 'changes-requested' && (
-            <CreatorCommunityChangesRequestedCard
-              reviewDate='1 day ago'
-              caseId='CR-1041'
-              summaryMessage='Your community is almost ready. Update the items below and resubmit for another review.'
-              feedbackMessage="Your pricing section doesn't clearly state the billing cadence. Please specify monthly vs. annual before resubmitting."
-              changeItems={[
-                { label: 'Pricing and billing cadence', status: 'pending' },
-                { label: 'Name, bio and category', status: 'none' },
-                { label: 'Member benefits', status: 'none' },
-              ]}
-              onEditAndResubmit={() => setCreatorStep('form')}
-            />
-          )}
-
-          {creatorStep === 'approved' && (
-            <CreatorCommunityApprovedCard
-              communityName='Smoothie Lab Lagos'
-              liveSince='Sept 24'
-              price='₦1,800/mo'
-              onGoToCommunity={() => setCreatorStep('dashboard')}
-            />
-          )}
-
-          {creatorStep === 'form' && (
-            <div className='flex flex-col lg:flex-row w-full max-w-[970px] lg:h-[1010px] mx-auto bg-[#1a1a1a] rounded-[25px] overflow-hidden shadow-2xl border border-white/5'>
-              {/* Left Side - Image Carousel — fills full height */}
-              <div className='w-full lg:w-[485px] lg:h-full lg:flex-shrink-0 h-[450px]'>
-                <CreatorCommunityCarousel />
-              </div>
-
-              {/* Right Side — form */}
-              <div className='flex-1 lg:h-full overflow-y-auto'>
-                <CreatorCommunityForm
-                  onSelectPaidPlan={handleSelectPaidPlan}
-                  onSelectFreePlan={handleSelectFreePlan}
-                />
-              </div>
-            </div>
-          )}
-
-          {creatorStep === 'payment' && (
-            <div className='py-4'>
-              <CreatorPaymentPortal
-                creatorDetails={creatorData}
-                onBack={() => setCreatorStep('form')}
-                onSuccess={handlePaymentSuccess}
-              />
-            </div>
-          )}
-
-          {creatorStep === 'dashboard' && (
-            <CreatorDashboard initialTab={initialDashboardTab} />
-          )}
-        </div>
-      ) : (
-        <CommunityExploreList
-          filterType={activeTab}
-          forceEmpty={isForceEmpty}
-          onOpenCreatorFlow={() => {
-            setActiveTab('creator');
-            setCreatorStep('form');
-          }}
-        />
-      )}
-    </div>
+    </MainLayout>
   );
 }
 
 export default function CommunityPage() {
   return (
-    <MainLayout>
-      <Suspense fallback={<div className='p-8 text-white'>Loading Community...</div>}>
-        <CommunityContent />
-      </Suspense>
-    </MainLayout>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#1a1a1a] text-white flex items-center justify-center">
+          Loading Community...
+        </div>
+      }
+    >
+      <CommunityPageContent />
+    </Suspense>
   );
 }

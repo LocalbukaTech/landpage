@@ -76,13 +76,37 @@ export function formatRelativeShort(dateString: string): string {
 }
 
 /**
+ * Optimizes Cloudinary video URLs with automatic quality, codec/format selection,
+ * and a 720px width cap so uploaded high-res clips stream quickly with minimal bandwidth.
+ * Non-Cloudinary, blob:, and data: URLs are returned unchanged (with HTTPS enforced).
+ */
+export function getOptimizedVideoUrl(url: string | null | undefined): string {
+  const safe = ensureHttps(url);
+  if (!safe || safe.startsWith('blob:') || safe.startsWith('data:')) {
+    return safe;
+  }
+
+  if (safe.includes('res.cloudinary.com') && safe.includes('/video/upload/')) {
+    if (/\/video\/upload\/[^/]*(?:q_auto|f_auto|vc_auto|so_)/.test(safe)) {
+      return safe;
+    }
+    return safe.replace(
+      '/video/upload/',
+      '/video/upload/q_auto:good,f_auto,vc_auto,w_720,c_limit/',
+    );
+  }
+
+  return safe;
+}
+
+/**
  * Returns a usable thumbnail image URL for a video post.
  *
  * Priority:
  *   1. Server-generated thumbnailUrl (already an image)
- *   2. Cloudinary on-the-fly thumbnail derived from the video URL
- *      (works on all devices — no browser preload required)
- *   3. undefined — caller must show a placeholder
+ *   2. Cloudinary on-the-fly JPEG thumbnail derived from the video URL
+ *      (works on all devices — no video preload required)
+ *   3. undefined — caller must show a placeholder or metadata frame
  */
 export function getVideoThumbnailUrl(post: {
   thumbnailUrl?: string | null;
@@ -96,13 +120,19 @@ export function getVideoThumbnailUrl(post: {
   // Cloudinary video URLs can be transformed into a static thumbnail image
   // by injecting transformation parameters and swapping the extension.
   // e.g. …/video/upload/v1/my-clip.mp4
-  //   → …/video/upload/so_0,w_400,c_fill,q_auto,f_auto/v1/my-clip.jpg
+  //   → …/video/upload/so_0,w_640,c_limit,q_auto,f_jpg/v1/my-clip.jpg
   if (post.mediaUrl.includes('res.cloudinary.com')) {
     let url = post.mediaUrl;
     if (url.includes('/video/upload/') && !url.includes('/video/upload/so_')) {
-      url = url.replace('/video/upload/', '/video/upload/so_0,w_400,c_fill,q_auto,f_auto/');
+      url = url.replace(
+        '/video/upload/',
+        '/video/upload/so_0,w_640,c_limit,q_auto,f_jpg/',
+      );
     } else if (url.includes('/upload/') && !url.includes('/upload/so_')) {
-      url = url.replace('/upload/', '/upload/so_0,w_400,c_fill,q_auto,f_auto/');
+      url = url.replace(
+        '/upload/',
+        '/upload/so_0,w_640,c_limit,q_auto,f_jpg/',
+      );
     }
     url = url.replace(/\.(mp4|mov|webm|avi|mkv|3gp|flv|m4v)(\?.*)?$/i, '.jpg');
     return ensureHttps(url);

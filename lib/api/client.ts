@@ -40,9 +40,12 @@ apiClient.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`;
       }
     } else {
-      const token = Cookies.get('localbuka_user_token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+      const userToken = Cookies.get('localbuka_user_token');
+      const adminToken = currentPath.startsWith('/team-form') ? Cookies.get(TOKEN_KEY) : undefined;
+      if (adminToken && isValidJwtToken(adminToken)) {
+        config.headers.Authorization = `Bearer ${adminToken}`;
+      } else if (userToken) {
+        config.headers.Authorization = `Bearer ${userToken}`;
       }
     }
 

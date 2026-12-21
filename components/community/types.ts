@@ -7,16 +7,18 @@ export type DashboardTab =
 
 export interface CommunityMember {
   id: string;
+  userId?: string;
   name: string;
   username: string;
   avatar: string;
   joinDate: string;
-  status: "Active" | "Cancelled" | "Expiring soon";
+  status: "Active" | "Pending Invite" | "Cancelled" | "Expiring soon";
 }
 
 export interface CommunityPost {
   id: string;
   communityName: string;
+  communitySlug?: string;
   communityAvatar: string;
   authorName: string;
   authorHandle: string;
@@ -24,6 +26,10 @@ export interface CommunityPost {
   timestamp: string;
   caption: string;
   mediaUrl: string;
+  mediaType?: "image" | "video";
+  location?: string;
+  tags?: string[];
+  hashtags?: string[];
   likes: string;
   comments: string;
   bookmarks: string;

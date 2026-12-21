@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { BukaCategory } from '@/components/buka/BukaCategory';
 import { BukaRestaurant } from '@/components/buka/BukaCard';
@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { DisplayAd } from '@/components/ads/DisplayAd';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useSearchRestaurants,
   useTrendingRestaurants,
@@ -71,14 +71,75 @@ export default function BukaPage() {
   const router = useRouter();
   const { requireAuth } = useRequireAuth();
   const { lat, lng, loading: loadingGeo } = useGeolocation();
-  const [heroBgUrl, setHeroBgUrl] = useState("url('/images/buka.gif')");
+  // The Christmas hero plays once as a video (MP4/H.264 plays the same in
+  // Safari, Chrome and Firefox) and then rests on its final frame. If the
+  // browser blocks autoplay (e.g. iOS Low Power Mode), show the final still.
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [showHeroStill, setShowHeroStill] = useState(false);
+  const [isNavigatingBack, setIsNavigatingBack] = useState(false);
+  const backFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setHeroBgUrl("url('/images/buka_hero.png')");
-    }, 3000); // Adjust this value to match your GIF duration
-    return () => clearTimeout(timer);
+    router.prefetch('/');
+    return () => {
+      if (backFallbackTimerRef.current) {
+        clearTimeout(backFallbackTimerRef.current);
+      }
+    };
+  }, [router]);
+
+  // Only load the video where the desktop hero is shown (it is hidden below md).
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video || !window.matchMedia('(min-width: 768px)').matches) return;
+    video.src = '/videos/buka_christmas.mp4';
+    video.muted = true;
+    const played = video.play();
+    if (played && typeof played.catch === 'function') {
+      played.catch(() => setShowHeroStill(true));
+    }
   }, []);
+
+  const handleGoBack = useCallback(() => {
+    if (isNavigatingBack) return;
+    setIsNavigatingBack(true);
+
+    let sameOriginReferrerPath: string | null = null;
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.origin === window.location.origin) {
+          sameOriginReferrerPath = `${refUrl.pathname}${refUrl.search}${refUrl.hash}`;
+        }
+      }
+    } catch {
+      sameOriginReferrerPath = null;
+    }
+
+    const fallbackTarget =
+      sameOriginReferrerPath && sameOriginReferrerPath !== '/buka'
+        ? sameOriginReferrerPath
+        : '/';
+
+    const canGoBackInApp =
+      typeof window !== 'undefined' &&
+      window.history.length > 1 &&
+      (!document.referrer || Boolean(sameOriginReferrerPath));
+
+    if (canGoBackInApp) {
+      router.back();
+    } else {
+      router.push(fallbackTarget);
+    }
+
+    // Failsafe: if soft navigation stalls behind heavy hero media (e.g. the animated hero),
+    // force a hard navigation so the user isn't stuck waiting ~10s with no response.
+    backFallbackTimerRef.current = setTimeout(() => {
+      if (window.location.pathname === '/buka') {
+        window.location.assign(fallbackTarget);
+      }
+    }, 1500);
+  }, [isNavigatingBack, router]);
 
   // Fetch unified restaurants for user location
   const { data: searchResponse, isLoading: isLoadingSearch } =
@@ -217,16 +278,35 @@ export default function BukaPage() {
           {/* Hero Section */}
           <section className='relative w-full overflow-hidden h-[60vh] md:h-[90vh]'>
             <div
-              className='absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000'
-              style={{ backgroundImage: heroBgUrl }}
+              className='absolute inset-0 bg-cover bg-center bg-no-repeat'
+              style={{ backgroundImage: "url('/images/buka_hero_christmas.jpg')" }}
             />
+            {!showHeroStill && (
+              <video
+                ref={heroVideoRef}
+                className='absolute inset-0 h-full w-full object-cover'
+                poster='/images/buka_christmas_poster.jpg'
+                muted
+                playsInline
+                preload='auto'
+                disablePictureInPicture
+                aria-hidden='true'
+                onError={() => setShowHeroStill(true)}
+              />
+            )}
             <div className='absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent' />
 
             <button
-              onClick={() => router.push('/')}
-              className='absolute top-4 left-4 md:top-8 md:left-8 z-10 flex items-center justify-center w-10 h-10 rounded-full border border-white/40 text-white hover:bg-white/10 transition-colors bg-transparent cursor-pointer'
+              type='button'
+              onClick={handleGoBack}
+              disabled={isNavigatingBack}
+              className='absolute top-4 left-4 md:top-8 md:left-8 z-20 flex items-center justify-center w-10 h-10 rounded-full border border-white/40 text-white hover:bg-white/10 active:scale-95 transition-all bg-black/20 backdrop-blur-xs cursor-pointer disabled:opacity-70'
               aria-label='Go back'>
-              <ArrowLeft size={20} />
+              {isNavigatingBack ? (
+                <Loader2 size={18} className='animate-spin' />
+              ) : (
+                <ArrowLeft size={20} />
+              )}
             </button>
 
             <Image

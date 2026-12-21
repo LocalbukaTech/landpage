@@ -4,7 +4,7 @@ import React, {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import type {Post} from '@/types/post';
 import {Video, Play, Pencil, Trash2, Eye} from 'lucide-react';
-import {ensureHttps, getVideoThumbnailUrl} from '@/lib/utils';
+import {getOptimizedVideoUrl, getVideoThumbnailUrl} from '@/lib/utils';
 
 function StudioVideoThumb({post}: {post: Post}) {
   const [imgError, setImgError] = useState(false);
@@ -25,12 +25,15 @@ function StudioVideoThumb({post}: {post: Post}) {
 
   return (
     <video
-      src={`${ensureHttps(post.mediaUrl)}#t=0.001`}
+      src={`${getOptimizedVideoUrl(post.mediaUrl)}#t=0.001`}
       poster={thumb || undefined}
+      width={300}
+      height={300}
       className='w-full h-full object-cover'
       muted
       playsInline
       preload='metadata'
+      {...({loading: 'lazy'} as any)}
     />
   );
 }

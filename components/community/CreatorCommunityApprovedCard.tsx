@@ -1,22 +1,41 @@
 'use client';
 
 import React from 'react';
+import { Building2, Globe } from 'lucide-react';
+import { CommunityInviteBar } from './CommunityInviteBar';
 
 interface CreatorCommunityApprovedCardProps {
   communityName?: string;
+  communitySlug?: string;
   liveSince?: string;
   price?: string;
+  payoutAccountSummary?: string;
+  paymentLink?: string;
   onGoToCommunity?: () => void;
+  onCreateNew?: () => void;
   className?: string;
 }
 
 export function CreatorCommunityApprovedCard({
-  communityName = 'Smoothie Lab Lagos',
-  liveSince = 'Sept 24',
-  price = '₦1,800/mo',
+  communityName = 'Your Community',
+  communitySlug,
+  liveSince = 'Today',
+  price = 'Free',
+  payoutAccountSummary,
   onGoToCommunity,
+  onCreateNew,
   className = '',
 }: CreatorCommunityApprovedCardProps) {
+  const isFree = !price || price.trim().toLowerCase() === 'free';
+
+  const slug =
+    communitySlug ||
+    communityName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') ||
+    'my-community';
+
   return (
     <div
       className={`w-full max-w-[920px] mx-auto flex flex-col gap-4 sm:gap-5 animate-in fade-in duration-300 ${className}`}
@@ -26,7 +45,7 @@ export function CreatorCommunityApprovedCard({
         className="w-full border border-[#367C39] text-center flex flex-col items-center justify-center transition-all shadow-sm"
         style={{
           width: '100%',
-          height: '243px',
+          minHeight: '220px',
           boxSizing: 'border-box',
           padding: '30px',
           borderRadius: '30px',
@@ -35,7 +54,10 @@ export function CreatorCommunityApprovedCard({
           background: '#367C3933',
         }}
       >
-        <div className="flex flex-col items-center justify-center max-w-xl mx-auto" style={{ gap: '10px' }}>
+        <div
+          className="flex flex-col items-center justify-center max-w-xl mx-auto"
+          style={{ gap: '10px' }}
+        >
           {/* Green Checkmark Circle SVG */}
           <div className="w-12 h-12 flex items-center justify-center shrink-0">
             <svg
@@ -73,8 +95,8 @@ export function CreatorCommunityApprovedCard({
         </div>
       </div>
 
-      {/* ─── Middle Metrics Row (Live since & Price) ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 w-full">
+      {/* ─── Middle Metrics Row ─── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 w-full">
         {/* Live since card */}
         <div className="w-full bg-[#242424] border border-white/5 rounded-[18px] p-5 sm:p-6 flex flex-col justify-center">
           <span className="text-xs sm:text-sm text-gray-400 font-normal mb-1">
@@ -85,40 +107,69 @@ export function CreatorCommunityApprovedCard({
           </span>
         </div>
 
-        {/* Price card */}
+        {/* Access / Price card */}
         <div className="w-full bg-[#242424] border border-white/5 rounded-[18px] p-5 sm:p-6 flex flex-col justify-center">
           <span className="text-xs sm:text-sm text-gray-400 font-normal mb-1">
-            Price
+            {isFree ? 'Community Access' : 'Price & Bracket'}
           </span>
-          <span className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            {price}
+          <span className="text-xl sm:text-2xl font-bold text-[#FFC533] tracking-tight">
+            {isFree ? 'Free Community' : price}
           </span>
         </div>
+
+        {/* Third card: Discoverability for Free, Settlement Account for Paid */}
+        {isFree ? (
+          <div className="w-full bg-[#242424] border border-white/5 rounded-[18px] p-5 sm:p-6 flex flex-col justify-center">
+            <span className="text-xs sm:text-sm text-gray-400 font-normal mb-1 flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-[#4ade80]" />
+              <span>Member Onboarding</span>
+            </span>
+            <span className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+              Open via Invite Link &amp; Explore
+            </span>
+          </div>
+        ) : (
+          <div className="w-full bg-[#242424] border border-white/5 rounded-[18px] p-5 sm:p-6 flex flex-col justify-center">
+            <span className="text-xs sm:text-sm text-gray-400 font-normal mb-1 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-[#4ade80]" />
+              <span>Settlement Account</span>
+            </span>
+            <span className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+              {payoutAccountSummary || 'Configured in Monetization'}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* ─── Bottom Next Steps Card ─── */}
+      {/* ─── Bottom Next Steps & Shareable Invite Link Card ─── */}
       <div
         className="w-full bg-[#242424] flex flex-col justify-center transition-all duration-200"
         style={{
           width: '100%',
-          height: '278px',
           boxSizing: 'border-box',
-          paddingTop: '10px',
-          paddingRight: '30px',
-          paddingBottom: '10px',
-          paddingLeft: '30px',
+          padding: '26px 28px',
           border: '1px solid rgba(255, 255, 255, 0.1)',
           borderRadius: '30px',
-          gap: '10px',
+          gap: '14px',
           opacity: 1,
         }}
       >
-        <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-          Next steps
-        </h3>
-        <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-3xl">
-          Post your first piece of content and share your community link so people can find you.
-        </p>
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mb-1.5">
+            Next steps
+          </h3>
+          <p className="text-sm sm:text-base text-gray-300 leading-relaxed max-w-3xl">
+            {isFree
+              ? 'Post your first piece of content and share your unique community invitation link so friends and food lovers can join right away.'
+              : 'Post your first piece of content and share your unique community invitation link so people can preview and subscribe to your community.'}
+          </p>
+        </div>
+
+        <CommunityInviteBar
+          communitySlug={slug}
+          communityName={communityName}
+          variant="card"
+        />
       </div>
 
       {/* ─── Action Buttons ─── */}
@@ -131,14 +182,14 @@ export function CreatorCommunityApprovedCard({
           gap: '24px',
         }}
       >
-        {/* Primary Button */}
+        {/* Primary Button: Go to Creator Dashboard */}
         <button
           type="button"
           onClick={onGoToCommunity}
           className="transition-all duration-200 active:scale-[0.99] cursor-pointer hover:brightness-105"
           style={{
             flex: 1,
-            height: '72px',
+            height: '64px',
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
@@ -146,26 +197,25 @@ export function CreatorCommunityApprovedCard({
             borderRadius: '12px',
             paddingLeft: '16px',
             paddingRight: '16px',
-            paddingTop: '0px',
-            paddingBottom: '0px',
             background: '#FBBE15',
             color: '#111111',
-            fontWeight: 600,
+            fontWeight: 700,
             fontSize: '16px',
             textAlign: 'center',
             border: 'none',
           }}
         >
-          <span>Create a new community</span>
+          <span>Manage in Creator Dashboard →</span>
         </button>
 
-        {/* Contact Support Button */}
+        {/* Secondary Button: Create Another Community */}
         <button
           type="button"
+          onClick={onCreateNew || onGoToCommunity}
           className="transition-all duration-200 active:scale-[0.99] cursor-pointer hover:brightness-110"
           style={{
             flex: 1,
-            height: '72px',
+            height: '64px',
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
@@ -173,17 +223,15 @@ export function CreatorCommunityApprovedCard({
             borderRadius: '12px',
             paddingLeft: '16px',
             paddingRight: '16px',
-            paddingTop: '0px',
-            paddingBottom: '0px',
             background: '#333333',
             color: '#FFFFFF',
-            fontWeight: 500,
+            fontWeight: 600,
             fontSize: '16px',
             textAlign: 'center',
-            border: '1px solid rgba(255, 255, 255, 0.05)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
-          <span>Contact Support</span>
+          <span>Create a new community</span>
         </button>
       </div>
     </div>

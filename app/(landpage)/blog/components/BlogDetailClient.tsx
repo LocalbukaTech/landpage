@@ -1,6 +1,6 @@
 'use client';
 
-import {Footer} from '@/components/layout/footer';
+import {FooterMew} from '@/components/layout/footermew';
 import GoBack from '@/components/layout/GoBack';
 import {Navbar} from '@/components/layout/navbar';
 import Image from 'next/image';
@@ -77,7 +77,7 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
             <Loader2 className='w-12 h-12 animate-spin text-primary' />
           </div>
         </main>
-        <Footer />
+        <FooterMew />
       </>
     );
   }
@@ -104,7 +104,7 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
             </div>
           </div>
         </main>
-        <Footer />
+        <FooterMew />
       </>
     );
   }
@@ -313,7 +313,7 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
           </section>
         )}
       </main>
-      <Footer />
+      <FooterMew />
     </>
   );
 };

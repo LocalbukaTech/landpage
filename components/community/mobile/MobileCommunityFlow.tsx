@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MobileCommunityScreen, MobileCommunityItem } from "./types";
 import { MOCK_COMMUNITIES } from "./mockData";
+import { useExploreCommunities } from "@/lib/api/services/community.hooks";
+import { toMobileCommunityItem } from "@/lib/api/services/community.service";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileCommunityExplore } from "./MobileCommunityExplore";
 import { MobilePaidCommunityDetails } from "./MobilePaidCommunityDetails";
@@ -23,22 +25,37 @@ interface MobileCommunityFlowProps {
   className?: string;
 }
 
+const SEED_PLACEHOLDER_SLUGS = new Set([
+  "nigeria-food",
+  "chef-amaka",
+  "street-food",
+  "baking-desserts",
+  "suya-grill",
+]);
+
 export function MobileCommunityFlow({
   initialScreen = "explore",
-  initialCommunityId = "chef-amaka",
+  initialCommunityId = "",
   onSwitchToCreator,
   showStatusBar = true,
   className = "",
 }: MobileCommunityFlowProps) {
   const router = useRouter();
 
+  // Live API data (filtering out the 5 initial seed placeholder communities)
+  const { data: communityData } = useExploreCommunities();
+  const communities: MobileCommunityItem[] = (communityData?.items ?? [])
+    .filter((c) => !SEED_PLACEHOLDER_SLUGS.has(c.slug))
+    .map(toMobileCommunityItem);
+
   const [currentScreen, setCurrentScreen] =
     useState<MobileCommunityScreen>(initialScreen);
 
   const [selectedCommunity, setSelectedCommunity] =
     useState<MobileCommunityItem>(
-      MOCK_COMMUNITIES.find((c) => c.id === initialCommunityId) ||
-        MOCK_COMMUNITIES[1], // Chef Amaka
+      communities.find((c) => c.id === initialCommunityId) ||
+        communities[0] ||
+        MOCK_COMMUNITIES[0],
     );
 
   const handleSelectCommunityFromExplore = (community: MobileCommunityItem) => {
@@ -79,7 +96,7 @@ export function MobileCommunityFlow({
       <div className="flex-1 w-full min-h-0 overflow-hidden relative">
         {currentScreen === "explore" && (
           <MobileCommunityExplore
-            communities={MOCK_COMMUNITIES}
+            communities={communities}
             onSelectCommunity={handleSelectCommunityFromExplore}
             onOpenMenu={() => router.push("/")}
             onOpenSearch={() => router.push("/search")}

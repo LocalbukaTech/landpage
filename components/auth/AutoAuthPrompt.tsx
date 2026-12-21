@@ -10,6 +10,7 @@ const AUTO_AUTH_TIMEOUT_MS = 30000; // 30 seconds
 const EXCLUDED_PREFIXES = [
   '/company',
   '/about',
+  '/about-us',
   '/blog',
   '/privacy',
   '/faqs',

@@ -35,30 +35,44 @@ export function MobileCommunityExplore({
     "Paid",
   ];
 
-  // Recommended row: first two or free/paid
-  const recommendedItems = communities.slice(0, 4);
+  const filteredCommunities = communities.filter((item) => {
+    if (activeCategory === "Free") return item.isFree;
+    if (activeCategory === "Paid") return !item.isFree;
+    return true;
+  });
 
-  // Trending list: next communities
-  const trendingItems = communities.slice(4).concat(communities.slice(2, 4));
+  // Recommended row
+  const recommendedItems =
+    activeCategory === "Trending"
+      ? communities.slice(4)
+      : filteredCommunities.slice(0, 4);
+
+  // Trending list
+  const trendingItems =
+    activeCategory === "Trending"
+      ? communities.slice(2)
+      : filteredCommunities.slice(2).length > 0
+      ? filteredCommunities.slice(2)
+      : filteredCommunities;
 
   return (
     <div className="flex flex-col w-full min-h-full bg-[#141414] text-white">
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4 h-13 bg-[#141414]/95 backdrop-blur-md border-b border-white/5">
+      <header className="sticky top-0 z-30 flex items-center justify-between px-2 sm:px-4 h-14 bg-[#141414]/95 backdrop-blur-md border-b border-white/5">
         <button
           type="button"
           onClick={onOpenMenu}
-          className="w-9 h-9 flex items-center justify-start text-white/90 hover:text-white cursor-pointer active:scale-95"
+          className="w-8 sm:w-9 h-9 flex shrink-0 items-center justify-start text-white/90 hover:text-white cursor-pointer active:scale-95"
           aria-label="Open menu"
         >
-          <Menu size={22} />
+          <Menu size={20} />
         </button>
 
         {/* Center Tabs: Community | For You | Following */}
-        <div className="flex items-center gap-5 text-sm font-bold">
+        <div className="flex items-center gap-2.5 sm:gap-5 text-[12px] sm:text-sm font-bold min-w-0">
           <button
             type="button"
-            className="relative py-2 text-white font-bold cursor-pointer"
+            className="relative py-2 text-white font-bold cursor-pointer whitespace-nowrap"
           >
             Community
             {/* Active yellow underline */}
@@ -67,14 +81,14 @@ export function MobileCommunityExplore({
           <button
             type="button"
             onClick={() => onNavigateTab?.("foryou")}
-            className="py-2 text-white/50 hover:text-white transition-colors cursor-pointer"
+            className="py-2 text-white/50 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             For You
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab?.("following")}
-            className="py-2 text-white/50 hover:text-white transition-colors cursor-pointer"
+            className="py-2 text-white/50 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             Following
           </button>
@@ -84,15 +98,15 @@ export function MobileCommunityExplore({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="w-9 h-9 flex items-center justify-end text-white/90 hover:text-white cursor-pointer active:scale-95"
+          className="w-8 sm:w-9 h-9 flex shrink-0 items-center justify-end text-white/90 hover:text-white cursor-pointer active:scale-95"
           aria-label="Search"
         >
-          <Search size={21} />
+          <Search size={20} />
         </button>
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-8 space-y-6">
+      <div className="flex-1 overflow-y-auto px-3 sm:px-4 pt-3 pb-8 space-y-6">
         {/* Category Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
           {categories.map((cat) => (
@@ -110,21 +124,25 @@ export function MobileCommunityExplore({
               {cat}
             </button>
           ))}
-
-          {/* Quick empty state switch for dev/demo */}
-          {onViewEmptyState && (
-            <button
-              type="button"
-              onClick={onViewEmptyState}
-              className="ml-auto text-[11px] text-zinc-500 hover:text-[#fbbe15] whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer"
-              title="Preview empty state"
-            >
-              <Users size={12} />
-              <span>Empty</span>
-            </button>
-          )}
         </div>
 
+        {/* Empty State when no real communities exist yet */}
+        {filteredCommunities.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-[#1e1e1e] p-8 text-center space-y-3 my-4">
+            <Users size={32} className="mx-auto text-[#fbbe15]" />
+            <h3 className="text-base font-bold text-white">
+              {activeCategory === "Paid"
+                ? "Paid Communities · Coming Soon"
+                : "No communities created yet"}
+            </h3>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              {activeCategory === "Paid"
+                ? "Paid creator communities with Paystack & Korapay are launching soon."
+                : "Only real creator communities appear here. Create a community to get started!"}
+            </p>
+          </div>
+        ) : (
+          <>
         {/* Section 1: Recommended for you */}
         <section className="space-y-3">
           <h2 className="text-[17px] font-bold text-white tracking-tight">
@@ -199,19 +217,17 @@ export function MobileCommunityExplore({
                 onClick={() => onSelectCommunity(item)}
                 className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#1e1e1e] border border-white/6 hover:border-white/15 cursor-pointer active:scale-[0.99] transition-all"
               >
-                {/* Left Side: Thumbnail for certain items (like Grill masters) or info */}
+                {/* Left Side: Thumbnail & Info */}
                 <div className="flex items-center gap-3 min-w-0">
-                  {idx === 2 ? (
-                    <div className="relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-zinc-800">
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                        sizes="60px"
-                      />
-                    </div>
-                  ) : null}
+                  <div className="relative w-13 h-13 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-zinc-800">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      sizes="52px"
+                    />
+                  </div>
 
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
@@ -247,6 +263,8 @@ export function MobileCommunityExplore({
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ensureHttps, getVideoThumbnailUrl } from "@/lib/utils";
+import { ensureHttps, getOptimizedVideoUrl, getVideoThumbnailUrl } from "@/lib/utils";
 
 interface ProfileVideoGridProps {
   posts: Post[];
@@ -57,12 +57,15 @@ function PostMediaThumbnail({ post }: { post: Post }) {
 
   return (
     <video
-      src={`${ensureHttps(post.mediaUrl)}#t=0.001`}
+      src={`${getOptimizedVideoUrl(post.mediaUrl)}#t=0.001`}
       poster={thumbnail || undefined}
+      width={300}
+      height={375}
       className='w-full h-full object-cover'
       muted
       playsInline
       preload='metadata'
+      {...({ loading: 'lazy' } as any)}
     />
   );
 }

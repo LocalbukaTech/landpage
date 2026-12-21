@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Search, Menu, X, PlusCircle } from 'lucide-react';
+import { Search, Menu, X, PlusCircle, Compass, Plus, LayoutDashboard, Users } from 'lucide-react';
 import Image from 'next/image';
 import { SearchOverlay } from '@/components/layout/SearchOverlay';
 import { NotificationOverlay } from '@/components/layout/NotificationOverlay';
@@ -44,7 +44,7 @@ export function Sidebar() {
   const { user, isAuthenticated } = useAuth();
 
   const isFeedPage = pathname === '/' || pathname === '/feeds';
-  const isFeedOrCommunityPage = isFeedPage || pathname === '/community';
+  const isCommunityPage = pathname?.startsWith('/community') ?? false;
   const typeParam = searchParams.get('type');
   const feedType: FeedType = typeParam === 'following' ? 'following' : 'foryou';
 
@@ -55,6 +55,18 @@ export function Sidebar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCommunityMenuOpen, setIsCommunityMenuOpen] = useState(false);
+
+  const navigateCommunity = (view: 'explore' | 'creator' | 'memberships', step?: string) => {
+    setIsCommunityMenuOpen(false);
+    const params = new URLSearchParams();
+    params.set('view', view);
+    if (step) params.set('step', step);
+    if (searchParams.get('preview') === 'true') {
+      params.set('preview', 'true');
+    }
+    router.push(`/community?${params.toString()}`);
+  };
 
   const userAvatar = isAuthenticated
     ? user?.avatar || '/images/profile.png'
@@ -209,7 +221,8 @@ export function Sidebar() {
               setIsSearchOpen(true);
               setIsNotificationOpen(false);
             }}
-            role='button'
+            role='search'
+            aria-label='Search LocalBuka'
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -333,7 +346,7 @@ export function Sidebar() {
                   </Link>
                 ))}
               </div>
-              <Link href='/company' className='text-[11px] text-zinc-600 mt-1'>
+              <Link href='/about-us' className='text-[11px] text-zinc-600 mt-1'>
                 &copy; {year} LocalBuka
               </Link>
             </footer>
@@ -355,21 +368,8 @@ export function Sidebar() {
           <Menu size={22} />
         </button>
 
-        {isFeedOrCommunityPage ? (
+        {isFeedPage ? (
           <div className='flex items-center gap-5 select-none'>
-            <Link
-              href='/community'
-              className={cn(
-                'text-[15px] font-bold transition-all cursor-pointer bg-transparent border-none outline-none relative py-1',
-                pathname === '/community'
-                  ? 'text-white'
-                  : 'text-white/50 hover:text-white',
-              )}>
-              {t('nav.community', 'Community')}
-              {pathname === '/community' && (
-                <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-[#fbbe15] rounded-full shadow-xs' />
-              )}
-            </Link>
             <button
               onClick={() => {
                 requireAuth(() => {
@@ -378,12 +378,12 @@ export function Sidebar() {
               }}
               className={cn(
                 'text-[15px] font-bold transition-all bg-transparent border-none outline-none relative py-1 cursor-pointer',
-                pathname !== '/community' && feedType === 'following'
+                feedType === 'following'
                   ? 'text-white'
                   : 'text-white/50 hover:text-white',
               )}>
               {t('nav.following', 'Following')}
-              {pathname !== '/community' && feedType === 'following' && (
+              {feedType === 'following' && (
                 <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-white rounded-full shadow-xs' />
               )}
             </button>
@@ -391,14 +391,40 @@ export function Sidebar() {
               onClick={() => setFeedType('foryou')}
               className={cn(
                 'text-[15px] font-bold transition-all bg-transparent border-none outline-none relative py-1 cursor-pointer',
-                pathname !== '/community' && feedType === 'foryou'
+                feedType === 'foryou'
                   ? 'text-white'
                   : 'text-white/50 hover:text-white',
               )}>
               {t('nav.forYou', 'For You')}
-              {pathname !== '/community' && feedType === 'foryou' && (
+              {feedType === 'foryou' && (
                 <div className='absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-white rounded-full shadow-xs' />
               )}
+            </button>
+          </div>
+        ) : isCommunityPage ? (
+          <div className='flex items-center gap-4 select-none'>
+            <button
+              type='button'
+              onClick={() => router.push('/community?view=explore')}
+              className='text-[15px] font-semibold text-white relative py-1 bg-transparent border-none outline-none cursor-pointer'>
+              Community
+              <div className='absolute bottom-0 left-0 right-0 h-[2px] bg-white rounded-full' />
+            </button>
+            <button
+              type='button'
+              onClick={() => setFeedType('foryou')}
+              className='text-[15px] font-medium text-white/55 hover:text-white transition-colors py-1 bg-transparent border-none outline-none cursor-pointer'>
+              {t('nav.forYou', 'For You')}
+            </button>
+            <button
+              type='button'
+              onClick={() => {
+                requireAuth(() => {
+                  setFeedType('following');
+                });
+              }}
+              className='text-[15px] font-medium text-white/55 hover:text-white transition-colors py-1 bg-transparent border-none outline-none cursor-pointer'>
+              {t('nav.following', 'Following')}
             </button>
           </div>
         ) : (
@@ -418,14 +444,95 @@ export function Sidebar() {
           </div>
         )}
 
-        <button
-          onClick={() => {
-            setIsSearchOpen(true);
-            setIsNotificationOpen(false);
-          }}
-          className='w-8 flex justify-end text-white hover:opacity-80 active:opacity-75 transition-opacity cursor-pointer border-none bg-transparent outline-none'>
-          <Search size={22} />
-        </button>
+        <div className='flex items-center gap-2 shrink-0 relative'>
+          <button
+            type='button'
+            onClick={() => setIsCommunityMenuOpen((prev) => !prev)}
+            className='flex items-center justify-center w-8 h-8 rounded-full bg-[#262626] border border-white/10 text-[#FFC533] hover:bg-[#303030] transition-colors cursor-pointer'
+            aria-label='Community navigation'
+            title='Explore, Create Community, Creator Dashboard'
+          >
+            <LayoutDashboard size={16} />
+          </button>
+
+          <button
+            onClick={() => {
+              setIsCommunityMenuOpen(false);
+              setIsSearchOpen(true);
+              setIsNotificationOpen(false);
+            }}
+            className='w-8 flex justify-end text-white hover:opacity-80 active:opacity-75 transition-opacity cursor-pointer border-none bg-transparent outline-none'>
+            <Search size={22} />
+          </button>
+
+          {isCommunityMenuOpen && (
+            <>
+              <div
+                className='fixed inset-0 z-40'
+                onClick={() => setIsCommunityMenuOpen(false)}
+              />
+              <div className='absolute right-0 top-11 z-50 w-56 rounded-2xl bg-[#1f1f1f] border border-white/10 shadow-2xl p-1.5 space-y-1'>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('explore')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      (searchParams.get('view') || 'explore') === 'explore'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Compass size={15} className='shrink-0' />
+                  <span>Explore</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('creator', 'form')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      searchParams.get('view') === 'creator' &&
+                      searchParams.get('step') !== 'dashboard'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Plus size={15} className='shrink-0' />
+                  <span>Creator Community</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('creator', 'dashboard')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage &&
+                      searchParams.get('view') === 'creator' &&
+                      searchParams.get('step') === 'dashboard'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <LayoutDashboard size={15} className='shrink-0' />
+                  <span>Creator Dashboard</span>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => navigateCommunity('memberships')}
+                  className={cn(
+                    'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-left',
+                    isCommunityPage && searchParams.get('view') === 'memberships'
+                      ? 'bg-[#FFC533] text-black'
+                      : 'text-white/85 hover:bg-white/10'
+                  )}
+                >
+                  <Users size={15} className='shrink-0' />
+                  <span>My Memberships</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* ── Mobile Bottom Navigation Bar ── */}

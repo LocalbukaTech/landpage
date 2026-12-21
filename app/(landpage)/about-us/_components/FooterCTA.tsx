@@ -9,12 +9,13 @@ export default function FooterCTA() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr]">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-bold tracking-tight text-white md:text-2xl">
-                LocalBuka
-              </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FBBE15] text-[10px] font-bold text-[#0B1320]">
-                LB
-              </span>
+                <img 
+                src={encodeURI("/images/aboutus/Brand.png")}
+                alt="LocalBuka logo"
+                width={90}
+                height={24}
+                />
+            
             </div>
 
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-gray-300">

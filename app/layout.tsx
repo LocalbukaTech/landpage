@@ -1,23 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { ScrollToTop } from "@/components/common";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
-
-const nunitoSans = Nunito_Sans({
-  variable: "--font-nunito-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "600", "700", "800", "900"],
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
 
 const hakuna = localFont({
   src: "../public/fonts/Hakuna.otf",
@@ -180,9 +167,7 @@ export default async function RootLayout({
         />
       </head>
       {/* Body start here */}
-      <body
-        className={`${nunitoSans.variable} ${plusJakartaSans.variable} ${hakuna.variable} font-sans antialiased`}
-      >
+      <body>
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2319578381550272"

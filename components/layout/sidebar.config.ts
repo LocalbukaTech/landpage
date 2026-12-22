@@ -179,6 +179,7 @@ export const FOOTER_LINKS = [
   { label: 'About Us', href: '/about-us' },
   { label: 'Contact Us', href: '/contact' },
   { label: 'Blogs', href: '/blog' },
+  { label: 'FAQs', href: '/faqs' },
   { label: 'Terms & Policies', href: '/privacy' },
 ];
 

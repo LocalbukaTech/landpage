@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "FAQs - LocalBuka Help Center",
     description: "Find answers to common questions about LocalBuka and our food discovery platform.",
     type: "website",
-    url: "https://localbuka.com/faqs",
+    url: "https://www.localbuka.com/faqs",
   },
   twitter: {
     card: "summary",

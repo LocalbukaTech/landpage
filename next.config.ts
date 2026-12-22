@@ -55,8 +55,28 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      // The old About page was replaced by /about-us
+      {source: '/about', destination: '/about-us', permanent: true},
+      // A published post links to this misspelt slug
+      {
+        source:
+          '/blog/top-6-shawarma-spots-lagos-residents-keep-recommending-based-on-reviews-and-local-favorites',
+        destination:
+          '/blog/top-6-shawarma-spots-lagos-residents-keep-recommending-based-on-reviews-and-local-favorite',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
+      // Account screens and internal tools: reachable, but kept out of search
+      {
+        source:
+          '/:page(emails|team-form|google_success|studio|insights|notifications|profile|search)',
+        headers: [{key: 'X-Robots-Tag', value: 'noindex, follow'}],
+      },
       {
         source: '/:path*',
         headers: [

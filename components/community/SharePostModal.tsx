@@ -56,7 +56,7 @@ export function SharePostModal({
   const origin =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
-      : 'https://localbuka.com';
+      : 'https://www.localbuka.com';
 
   const shareUrl = `${origin}/community/${encodeURIComponent(communityId)}/feed?post=${encodeURIComponent(post.id)}`;
   const shortText =

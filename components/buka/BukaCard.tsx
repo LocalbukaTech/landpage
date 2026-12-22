@@ -338,28 +338,6 @@ export function BukaCard({restaurant}: BukaCardProps) {
             </span>
           ))}
         </div>
-
-        {/* Scores */}
-        <div className='flex items-center gap-2 md:gap-4 mt-1 overflow-x-auto scrollbar-hide'>
-          <div className='flex items-center gap-0.5 shrink-0'>
-            <span className='text-primary text-xs font-bold'>
-              {restaurant.hygiene.toFixed(1)}
-            </span>
-            <span className='text-zinc-500 text-[10px]'>Hygiene</span>
-          </div>
-          <div className='flex items-center gap-0.5 shrink-0'>
-            <span className='text-primary text-xs font-bold'>
-              {restaurant.affordability.toFixed(1)}
-            </span>
-            <span className='text-zinc-500 text-[10px]'>Afford.</span>
-          </div>
-          <div className='flex items-center gap-0.5 shrink-0'>
-            <span className='text-primary text-xs font-bold'>
-              {restaurant.foodQuality.toFixed(1)}
-            </span>
-            <span className='text-zinc-500 text-[10px]'>Quality</span>
-          </div>
-        </div>
       </div>
     </>
   );

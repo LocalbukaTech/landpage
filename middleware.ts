@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isValidJwtToken } from '@/lib/jwt';
+import { PATHNAME_HEADER } from '@/lib/site';
 
 const ADMIN_TOKEN_COOKIE = 'localbuka_admin_token';
 const ADMIN_USER_COOKIE = 'localbuka_admin_user';
@@ -18,15 +19,6 @@ export function middleware(request: NextRequest) {
   // Normalize duplicate slashes (e.g., //secure-admin -> /secure-admin)
   const normalizedSlashes = pathname.replace(/\/+/g, '/');
   const lowerPath = normalizedSlashes.toLowerCase();
-
-  // Block community routes in production (keep active for local dev/review)
-  if (process.env.NODE_ENV === 'production') {
-    if (lowerPath === '/community' || lowerPath.startsWith('/community/')) {
-      if (request.nextUrl.searchParams.get('preview') !== 'true') {
-        return NextResponse.redirect(new URL('/', request.url));
-      }
-    }
-  }
 
   // If path targets the secure admin area
   if (lowerPath.startsWith('/secure-admin')) {
@@ -89,18 +81,21 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  return NextResponse.next();
+  // Tell the root layout which page this is, so ad code only loads on content pages
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(PATHNAME_HEADER, normalizedSlashes);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {
   matcher: [
-    '/secure-admin',
+    '/',
+    // Every page except API routes, Next internals and files with an extension
+    '/((?!api/|_next/|.*\\.[^/]+$).*)',
+    // Admin routes always run through the checks above, whatever the casing
     '/secure-admin/:path*',
-    '/Secure-admin',
     '/Secure-admin/:path*',
-    '/SECURE-ADMIN',
     '/SECURE-ADMIN/:path*',
-    '/Secure-Admin',
     '/Secure-Admin/:path*',
   ],
 };

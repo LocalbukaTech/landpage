@@ -106,6 +106,22 @@ export function FooterMew() {
                     For restaurants
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href='/faqs'
+                    className='text-white hover:text-[#FFC727] transition-colors'
+                  >
+                    FAQs
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href='/contact'
+                    className='text-white hover:text-[#FFC727] transition-colors'
+                  >
+                    Contact us
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -121,6 +137,14 @@ export function FooterMew() {
                     className='text-white hover:text-[#FFC727] transition-colors'
                   >
                     Terms &amp; Policies
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href='/privacy#website-app-privacy'
+                    className='text-white hover:text-[#FFC727] transition-colors'
+                  >
+                    Privacy &amp; Cookies
                   </Link>
                 </li>
               </ul>

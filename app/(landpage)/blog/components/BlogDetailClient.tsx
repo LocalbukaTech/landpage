@@ -9,35 +9,40 @@ import {useRouter, usePathname} from 'next/navigation';
 import {
   useBlogBySlugQuery,
   useLikeBlogMutation,
-  useBlogsQuery,
 } from '@/lib/api/services/blog.hooks';
-import {Loader2, ThumbsUp, Calendar, Clock, FileText} from 'lucide-react';
+import {ThumbsUp, Calendar, Clock, FileText} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import CommentSection from './CommentSection';
 import {isUserAuthenticated} from '@/lib/auth';
 import {format} from 'date-fns';
 import {formatExternalUrl} from '@/lib/utils';
-import DOMPurify from 'dompurify';
+import type {Blog} from '@/lib/api/services/blog.service';
 
-const BlogDetailClient = ({slug}: {slug: string}) => {
+interface BlogDetailClientProps {
+  /** Post loaded on the server, so the article is part of the page HTML */
+  initialBlog: Blog;
+  /** Sanitised article HTML */
+  contentHtml: string;
+  similarBlogs: Pick<
+    Blog,
+    'id' | 'slug' | 'title' | 'image_url' | 'created_at' | 'content'
+  >[];
+}
+
+const BlogDetailClient = ({
+  initialBlog,
+  contentHtml,
+  similarBlogs,
+}: BlogDetailClientProps) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  // API Hooks
-  // Fetch by SLUG using the new endpoint
-  const {data: blogResponse, isLoading} = useBlogBySlugQuery(slug);
+  // Refreshes like/comment counts and whether this reader liked the post
+  const {data: blogResponse} = useBlogBySlugQuery(initialBlog.slug);
   const likeBlogMutation = useLikeBlogMutation();
-  
-  // Fetch some blogs for "Similar Blogs" (just showing recent ones for now)
-  const {data: similarBlogsResponse} = useBlogsQuery({page: 1, size: 3});
 
-  const blog = blogResponse?.data?.data;
-  // Derive ID from the fetched blog for use in mutations (likes, comments)
-  const id = blog?.id;
-  const similarBlogs = similarBlogsResponse?.data?.data?.docs?.filter(b => String(b.id) !== id).slice(0, 3) || [];
-
-  // Mutations
-
+  const blog = blogResponse?.data?.data ?? initialBlog;
+  const id = blog.id;
 
   const handleLike = () => {
     if (blog?.is_liked) return;
@@ -68,47 +73,6 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
     return `${minutes} min read`;
   };
 
-  if (isLoading) {
-    return (
-      <>
-        <main className='bg-white dark:bg-black min-h-screen'>
-          <Navbar />
-          <div className='flex justify-center items-center min-h-[60vh]'>
-            <Loader2 className='w-12 h-12 animate-spin text-primary' />
-          </div>
-        </main>
-        <FooterMew />
-      </>
-    );
-  }
-
-  if (!blog) {
-    return (
-      <>
-        <main className='bg-white dark:bg-black min-h-screen'>
-          <Navbar />
-          <div className='pt-24 pb-16 px-4 sm:px-6 lg:px-8'>
-            <div className='max-w-4xl mx-auto text-center'>
-              <GoBack color='white' url='/blog' />
-              <h1 className='text-2xl font-bold text-[#0A1F44] dark:text-white mt-8'>
-                Blog post not found
-              </h1>
-              <p className='text-gray-600 dark:text-gray-300 mt-4'>
-                The article you&apos;re looking for doesn&apos;t exist.
-              </p>
-              <Link
-                href='/blog'
-                className='inline-block mt-6 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors'>
-                Back to Blog
-              </Link>
-            </div>
-          </div>
-        </main>
-        <FooterMew />
-      </>
-    );
-  }
-
   return (
     <>
       <main className='bg-white dark:bg-black min-h-screen'>
@@ -125,7 +89,7 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
               <span>{formatDate(blog.created_at)}</span>
               <span>•</span>
               <Clock className='w-4 h-4' />
-              <span>{calculateReadTime(blog.content)}</span>
+              <span>{calculateReadTime(contentHtml)}</span>
               <span>•</span>
               <span className='bg-primary/10 px-2 py-1 rounded text-xs'>
                 {blog.category || 'General'}
@@ -173,9 +137,7 @@ const BlogDetailClient = ({slug}: {slug: string}) => {
             {/* Content */}
             <div 
               className='prose prose-lg max-w-none dark:prose-invert'
-              dangerouslySetInnerHTML={{
-                __html: typeof window !== 'undefined' ? DOMPurify.sanitize(blog.content) : blog.content,
-              }}
+              dangerouslySetInnerHTML={{__html: contentHtml}}
             />
 
             <style jsx global>{`

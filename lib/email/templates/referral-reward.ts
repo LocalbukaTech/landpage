@@ -10,7 +10,7 @@ export function renderReferralRewardsEmail(options: ReferralEmailOptions = {}): 
   const isReferrer = variant === 'referrer';
 
   const name = options.name ? escapeHtml(options.name.trim()) : 'Food Lover';
-  const appUrl = options.appUrl || 'https://localbuka.com';
+  const appUrl = options.appUrl || 'https://www.localbuka.com';
   const pointsEarned = options.pointsEarned ?? (isReferrer ? 50 : 25);
   const currentBalance = options.currentBalance ?? (isReferrer ? 100 : 25);
   const referralCode = options.referralCode || 'BUKA-EXPLORE';
@@ -365,8 +365,8 @@ The LocalBuka Team
       pointsEarned,
       currentBalance,
       referralCode: 'BUKA-EXPLORE',
-      rewardsUrl: 'https://localbuka.com/rewards',
-      exploreUrl: 'https://localbuka.com/buka',
+      rewardsUrl: 'https://www.localbuka.com/rewards',
+      exploreUrl: 'https://www.localbuka.com/buka',
     },
   };
 }

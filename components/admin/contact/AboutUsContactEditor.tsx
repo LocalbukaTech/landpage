@@ -268,12 +268,12 @@ export function AboutUsContactEditor() {
             </span>
           )}
           <a
-            href="/about"
+            href="/about-us"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 font-semibold text-foreground hover:border-[#fbbe15] transition-colors"
           >
-            <span>Preview /about</span>
+            <span>Preview /about-us</span>
             <ExternalLink className="w-3.5 h-3.5 text-[#fbbe15]" />
           </a>
           <a

@@ -27,12 +27,12 @@ export default function AboutPage() {
     '@graph': [
       {
         '@type': 'AboutPage',
-        '@id': 'https://localbuka.com/about#webpage',
-        url: 'https://localbuka.com/about',
+        '@id': 'https://www.localbuka.com/about#webpage',
+        url: 'https://www.localbuka.com/about',
         name: 'About LocalBuka - Africa’s Food Discovery & Community Platform',
         description: about.storyParagraph1,
-        isPartOf: { '@id': 'https://localbuka.com/#website' },
-        about: { '@id': 'https://localbuka.com/#organization' },
+        isPartOf: { '@id': 'https://www.localbuka.com/#website' },
+        about: { '@id': 'https://www.localbuka.com/#organization' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -41,13 +41,13 @@ export default function AboutPage() {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: 'https://localbuka.com',
+            item: 'https://www.localbuka.com',
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'About Us',
-            item: 'https://localbuka.com/about',
+            item: 'https://www.localbuka.com/about',
           },
         ],
       },

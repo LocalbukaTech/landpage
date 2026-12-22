@@ -10,6 +10,7 @@ import { Typewriter } from '@/components/anim/Typewriter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { DisplayAd } from '@/components/ads/DisplayAd';
+import { BukaGuide } from '@/components/buka/BukaGuide';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -404,15 +405,15 @@ export default function BukaPage() {
 
           {/* By Cuisine Section Hidden For Now */}
 
-          {/* Sponsored Display Ad (replaces static banner — falls back to original image) */}
+          {/* Display ad (shows the LocalBuka banner until Google fills it); never on an empty page */}
           <div className='px-4 pb-8 md:px-8 md:pb-16'>
             <div className='w-[92%] mx-auto'>
-              <DisplayAd
+              {!isLoading && allPool.length > 0 && <DisplayAd
                 slot='9727155002'
                 fallbackSrc='/images/buka_middle_Image.png'
                 fallbackAlt='LocalBuka'
                 fallbackHref='/buka/restaurant'
-              />
+              />}
             </div>
           </div>
 
@@ -427,6 +428,8 @@ export default function BukaPage() {
           </div>
         </div>
       </div>
+
+      <BukaGuide />
     </>
   );
 }

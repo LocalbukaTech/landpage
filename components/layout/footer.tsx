@@ -10,8 +10,6 @@ import { useTranslation } from '@/context/LanguageContext';
 import { api } from '@/lib/api/client';
 import AdSenseUnit from '@/components/AdSenseUnit';
 
-const NEWSLETTER_STORAGE_KEY = 'localbuka_newsletter_subscribers_v1';
-
 export function Footer() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
@@ -32,27 +30,14 @@ export function Footer() {
 
     try {
       await api.post('/newsletter/subscribe', { email: trimmed });
-    } catch {
-      // Persist locally if newsletter endpoint is warming up or offline
-      if (typeof window !== 'undefined') {
-        try {
-          const existing = JSON.parse(
-            window.localStorage.getItem(NEWSLETTER_STORAGE_KEY) || '[]'
-          );
-          if (!existing.includes(trimmed)) {
-            window.localStorage.setItem(
-              NEWSLETTER_STORAGE_KEY,
-              JSON.stringify([...existing, trimmed])
-            );
-          }
-        } catch {
-          // ignore storage errors
-        }
-      }
-    } finally {
-      setIsSubmitting(false);
       setSubscribed(true);
       setEmail('');
+    } catch {
+      setErrorMsg(
+        'We could not add you to the newsletter right now. Please try again later or email support@localbuka.com.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -198,6 +183,12 @@ export function Footer() {
               className='hover:text-[#FBBE15] transition-colors'
             >
               {t('nav.termsAndPolicies', 'Privacy Policy & Terms')}
+            </Link>
+            <Link
+              href='/privacy#website-app-privacy'
+              className='hover:text-[#FBBE15] transition-colors'
+            >
+              Cookies &amp; Ads
             </Link>
             <Link
               href='/contact'

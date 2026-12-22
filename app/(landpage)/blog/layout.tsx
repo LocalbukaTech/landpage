@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     title: "Blog - LocalBuka Food Stories",
     description: "Explore the latest food trends, Nigerian cuisine insights, restaurant reviews, and culinary stories.",
     type: "website",
-    url: "https://localbuka.com/blog",
+    url: "https://www.localbuka.com/blog",
   },
   twitter: {
     card: "summary_large_image",

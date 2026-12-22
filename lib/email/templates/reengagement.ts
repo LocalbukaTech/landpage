@@ -3,7 +3,7 @@ import { escapeHtml, renderBaseEmail } from '../base-layout';
 
 export function renderReengagementEmail(data: EmailDynamicData = {}): EmailRenderResult {
   const name = data.name ? escapeHtml(data.name.trim()) : 'Food Lover';
-  const appUrl = data.appUrl || 'https://localbuka.com';
+  const appUrl = data.appUrl || 'https://www.localbuka.com';
   const exploreUrl = data.exploreUrl || `${appUrl}/buka`;
 
   const subject = 'Your next favourite spot could still be out there';
@@ -135,7 +135,7 @@ Manage preferences: ${data.preferencesUrl || `${appUrl}/settings`}
     text,
     defaultData: {
       name: 'Wilson',
-      exploreUrl: 'https://localbuka.com/buka',
+      exploreUrl: 'https://www.localbuka.com/buka',
     },
   };
 }

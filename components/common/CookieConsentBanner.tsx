@@ -70,7 +70,7 @@ export function CookieConsentBanner() {
       className={
         visible
           ? 'cookie-consent cookie-banner gdpr-consent cc-banner fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-4xl rounded-2xl bg-[#161618]/95 border border-white/15 p-4 sm:p-5 text-white shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-4 duration-300'
-          : 'cookie-consent cookie-banner gdpr-consent cc-banner sr-only'
+          : 'hidden'
       }
     >
       <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>

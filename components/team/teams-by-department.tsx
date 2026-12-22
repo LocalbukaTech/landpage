@@ -4,16 +4,22 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Reveal } from '@/components/anim/Reveal';
-import { useTeamsQuery } from '@/lib/api/services/teams.hooks';
+import { useTeamsQuery, type TeamsListResponse } from '@/lib/api/services/teams.hooks';
+import { queryKeys } from '@/lib/api/types';
 import type { Team } from '@/lib/api/services/teams.service';
 import { sortTeamMembers } from './team-utils';
 import { TeamOverlayCard } from './TeamOverlayCard';
 
-export function TeamsByDepartment() {
-  const { data, isLoading, isError } = useTeamsQuery({
-    all: false,
-    size: 50,
-  });
+interface TeamsByDepartmentProps {
+  /** Team loaded on the server, so names are part of the page HTML */
+  initialTeam?: TeamsListResponse;
+}
+
+export function TeamsByDepartment({ initialTeam }: TeamsByDepartmentProps) {
+  const { data, isLoading, isError } = useTeamsQuery(
+    { all: false, size: 50 },
+    { queryKey: queryKeys.teams.list({ all: false, size: 50 }), initialData: initialTeam }
+  );
 
   const sortedTeams = useMemo<Team[]>(
     () => sortTeamMembers(data?.data?.docs ?? []),
@@ -32,6 +38,20 @@ export function TeamsByDepartment() {
               </h1>
               <p className='text-[#0A1E44]/85 dark:text-zinc-300 text-[15px] sm:text-[16px] mt-1'>
                 The people behind LocalBuka.
+              </p>
+              <p className='text-[#0A1E44]/85 dark:text-zinc-300 text-[15px] sm:text-[16px] mt-4 max-w-2xl leading-relaxed'>
+                LocalBuka is built by a team working across product,
+                engineering, operations, brand and finance, and people. We share
+                one goal: making it easier to find good local food and the
+                people who cook it. Want to work with us? Read about the{' '}
+                <Link href='/ambassadorship' className='font-semibold underline underline-offset-4'>
+                  Ambassadorship Program
+                </Link>{' '}
+                or{' '}
+                <Link href='/contact' className='font-semibold underline underline-offset-4'>
+                  get in touch
+                </Link>
+                .
               </p>
             </Reveal>
           </div>

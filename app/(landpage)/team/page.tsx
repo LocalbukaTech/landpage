@@ -2,6 +2,7 @@ import { Footer } from '@/components/layout/footer';
 import { Navbar } from '@/components/layout/navbar';
 import { Metadata } from 'next';
 import { TeamsByDepartment } from '@/components/team/teams-by-department';
+import { fetchTeam } from '@/lib/team-server';
 
 export const metadata: Metadata = {
   title: 'Our Team - Meet the People Behind LocalBuka',
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     description:
       'Meet the passionate team behind LocalBuka bringing you the best food discovery experience.',
     type: 'website',
-    url: 'https://localbuka.com/team',
+    url: 'https://www.localbuka.com/team',
   },
   twitter: {
     card: 'summary',
@@ -29,12 +30,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  const initialTeam = await fetchTeam();
+
   return (
     <>
       <main className='min-h-screen bg-[#FDF9ED] dark:bg-[#111216] transition-colors duration-300'>
         <Navbar />
-        <TeamsByDepartment />
+        <TeamsByDepartment initialTeam={initialTeam} />
       </main>
       <Footer />
     </>

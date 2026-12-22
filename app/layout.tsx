@@ -7,6 +7,8 @@ import { ScrollToTop } from "@/components/common";
 import { CookieConsentBanner } from "@/components/common/CookieConsentBanner";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { AnalyticsPageView } from "@/components/analytics-page-view";
+import { PATHNAME_HEADER, SITE_URL, isPublicContentPath } from "@/lib/site";
+import { isMissingBlogPost } from "@/lib/blog-server";
 
 const nunitoSans = Nunito_Sans({
   variable: "--font-nunito-sans",
@@ -32,7 +34,7 @@ const siteConfig = {
   name: "LocalBuka",
   description:
     "Find the best restaurants - from hidden gems to local favorites - in any city. Discover authentic Nigerian cuisine, local food spots, and culinary experiences near you.",
-  url: "https://localbuka.com",
+  url: SITE_URL,
   ogImage: "/images/og-image.png",
   keywords: [
     "LocalBuka",
@@ -62,7 +64,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://localbuka.com"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "./",
   },
@@ -145,7 +147,7 @@ export const metadata: Metadata = {
 
 import Script from "next/script";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { User } from "@/lib/api/services/auth.service";
 
 export default async function RootLayout({
@@ -153,6 +155,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pathname = (await headers()).get(PATHNAME_HEADER);
+  // No ad code on missing blog posts either (they answer with a 404 page)
+  const loadAdSense =
+    isPublicContentPath(pathname) && !(await isMissingBlogPost(pathname));
   const cookieStore = await cookies();
   const userCookie = cookieStore.get("localbuka_user")?.value;
   const tokenCookie = cookieStore.get("localbuka_user_token")?.value;
@@ -169,12 +175,15 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Google AdSense verification & Auto Ads script (native SSR <head> tag) */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2319578381550272"
-          crossOrigin="anonymous"
-        />
+        {/* Google AdSense verification & Auto Ads script (native SSR <head> tag).
+            Content pages only: never on login, admin, account or unknown URLs. */}
+        {loadAdSense && (
+          <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2319578381550272"
+            crossOrigin="anonymous"
+          />
+        )}
 
         {/* Preconnect to external domains for performance */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -193,12 +202,12 @@ export default async function RootLayout({
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": "https://localbuka.com/#organization",
+                  "@id": "https://www.localbuka.com/#organization",
                   name: "LocalBuka",
-                  url: "https://localbuka.com",
+                  url: "https://www.localbuka.com",
                   logo: {
                     "@type": "ImageObject",
-                    url: "https://localbuka.com/images/localBuka_logo.png",
+                    url: "https://www.localbuka.com/images/localBuka_logo.png",
                   },
                   description: siteConfig.description,
                   sameAs: [
@@ -212,7 +221,6 @@ export default async function RootLayout({
                   contactPoint: {
                     "@type": "ContactPoint",
                     email: "support@localbuka.com",
-                    telephone: "+234-801-234-5678",
                     contactType: "customer support",
                     areaServed: "NG",
                     availableLanguage: ["English"],
@@ -220,23 +228,23 @@ export default async function RootLayout({
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://localbuka.com/#website",
-                  url: "https://localbuka.com",
+                  "@id": "https://www.localbuka.com/#website",
+                  url: "https://www.localbuka.com",
                   name: "LocalBuka",
                   publisher: {
-                    "@id": "https://localbuka.com/#organization",
+                    "@id": "https://www.localbuka.com/#organization",
                   },
                   potentialAction: {
                     "@type": "SearchAction",
-                    target: "https://localbuka.com/buka?q={search_term_string}",
+                    target: "https://www.localbuka.com/search?q={search_term_string}",
                     "query-input": "required name=search_term_string",
                   },
                 },
                 {
                   "@type": "WebApplication",
                   name: "LocalBuka",
-                  url: "https://localbuka.com",
-                  applicationCategory: "FoodEstablishmentReservation",
+                  url: "https://www.localbuka.com",
+                  applicationCategory: "LifestyleApplication",
                   operatingSystem: "Web, iOS, Android",
                   offers: {
                     "@type": "Offer",
@@ -246,50 +254,50 @@ export default async function RootLayout({
                 },
                 {
                   "@type": "ItemList",
-                  "@id": "https://localbuka.com/#navigation",
+                  "@id": "https://www.localbuka.com/#navigation",
                   name: "Main Navigation",
                   itemListElement: [
                     {
                       "@type": "SiteNavigationElement",
                       position: 1,
                       name: "About Us",
-                      url: "https://localbuka.com/about",
+                      url: "https://www.localbuka.com/about-us",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 2,
                       name: "Contact Us",
-                      url: "https://localbuka.com/contact",
+                      url: "https://www.localbuka.com/contact",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 3,
                       name: "Discover Bukas",
-                      url: "https://localbuka.com/buka",
+                      url: "https://www.localbuka.com/buka",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 4,
                       name: "Community",
-                      url: "https://localbuka.com/community",
+                      url: "https://www.localbuka.com/community",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 5,
                       name: "Blog",
-                      url: "https://localbuka.com/blog",
+                      url: "https://www.localbuka.com/blog",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 6,
                       name: "FAQs",
-                      url: "https://localbuka.com/faqs",
+                      url: "https://www.localbuka.com/faqs",
                     },
                     {
                       "@type": "SiteNavigationElement",
                       position: 7,
                       name: "Privacy Policy & Terms",
-                      url: "https://localbuka.com/privacy",
+                      url: "https://www.localbuka.com/privacy",
                     },
                   ],
                 },
@@ -306,6 +314,15 @@ export default async function RootLayout({
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
+            // Visitors in the EEA, UK and Switzerland start denied until they accept
+            gtag('consent', 'default', {
+              'ad_storage': 'denied',
+              'ad_user_data': 'denied',
+              'ad_personalization': 'denied',
+              'analytics_storage': 'denied',
+              'region': ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
+              'wait_for_update': 500
+            });
             gtag('consent', 'default', {
               'ad_storage': 'granted',
               'ad_user_data': 'granted',

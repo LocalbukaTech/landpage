@@ -48,7 +48,7 @@ export function VanityCodeModal({
           const data = res?.data !== undefined ? res.data : res;
           setSuccessResult({
             vanityCode: data?.vanityCode || cleanCode,
-            shareLink: data?.shareLink || `https://localbuka.com/signup?ref=${cleanCode}`,
+            shareLink: data?.shareLink || `https://www.localbuka.com/signup?ref=${cleanCode}`,
           });
         },
         onError: (err: any) => {

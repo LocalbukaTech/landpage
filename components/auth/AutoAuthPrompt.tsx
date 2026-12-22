@@ -3,23 +3,32 @@
 import {useEffect, useRef} from 'react';
 import {usePathname} from 'next/navigation';
 import {useAuth} from '@/context/AuthContext';
+import {isPublicContentPath} from '@/lib/site';
 
 const AUTO_AUTH_TIMEOUT_MS = 30000; // 30 seconds
 
-// Routes where the auto-login prompt should NOT trigger
+// Non-public routes where the auto-login prompt should NOT trigger either.
+// Public content pages are covered by isPublicContentPath().
 const EXCLUDED_PREFIXES = [
-  '/company',
   '/about',
-  '/about-us',
-  '/blog',
-  '/privacy',
-  '/faqs',
+  '/community',
+  '/posts',
   '/join-waitlist',
+  '/team-form',
   '/signin',
   '/signup',
   '/secure-admin',
   '/google_success',
 ];
+
+function isPromptExcluded(pathname: string | null) {
+  return (
+    isPublicContentPath(pathname) ||
+    EXCLUDED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`),
+    )
+  );
+}
 
 export function AutoAuthPrompt() {
   const {isAuthenticated, isAuthModalOpen, openAuthModal} = useAuth();
@@ -36,11 +45,7 @@ export function AutoAuthPrompt() {
         if (refCode) {
           localStorage.setItem('localbuka_ref_code', refCode);
 
-          const isExcluded = EXCLUDED_PREFIXES.some(
-            (prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`),
-          );
-
-          if (!isExcluded && !isAuthenticated && !isAuthModalOpen && !hasTriggeredRef.current) {
+          if (!isPromptExcluded(pathname) && !isAuthenticated && !isAuthModalOpen && !hasTriggeredRef.current) {
             hasTriggeredRef.current = true;
             openAuthModal();
           }
@@ -70,11 +75,8 @@ export function AutoAuthPrompt() {
       // Ignore sessionStorage access errors
     }
 
-    // Check if current path is an excluded route (landing/auth/admin pages)
-    const isExcluded = EXCLUDED_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`),
-    );
-    if (isExcluded) return;
+    // Public content, auth and admin pages never open the login modal by themselves
+    if (isPromptExcluded(pathname)) return;
 
     // Initialize or continue cumulative time spent on webapp
     if (startTimeRef.current === null) {

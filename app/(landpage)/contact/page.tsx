@@ -50,6 +50,9 @@ const TOPIC_OPTIONS = [
 
 type TopicValue = (typeof TOPIC_OPTIONS)[number]['value'];
 
+const isPlaceholderPhone = (phone?: string) =>
+  !phone || /8012345678$/.test(phone.replace(/\D/g, '')) || /[a-z]/i.test(phone);
+
 export default function ContactPage() {
   const prefersReducedMotion = useReducedMotion();
   const faqBannerRef = useRef<HTMLElement | null>(null);
@@ -59,6 +62,13 @@ export default function ContactPage() {
     ...DEFAULT_CONTACT_INFO_CONTENT,
     ...(settingsRes?.data?.contactInfo ?? {}),
   };
+  // Sample numbers from the original template: never show them as real contacts
+  const primaryPhone = isPlaceholderPhone(info.primaryPhone)
+    ? ''
+    : info.primaryPhone;
+  const tollFreePhone = isPlaceholderPhone(info.tollFreePhone)
+    ? ''
+    : info.tollFreePhone;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [formData, setFormData] = useState<{
@@ -128,25 +138,25 @@ export default function ContactPage() {
       ? info.heroImageUrl
       : '/contact/contact-support-hero.jpg';
 
-  const phoneHref = `tel:${info.primaryPhone.replace(/[^+\d]/g, '')}`;
+  const phoneHref = `tel:${primaryPhone.replace(/[^+\d]/g, '')}`;
 
   const contactSchema = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'ContactPage',
-        '@id': 'https://localbuka.com/contact#webpage',
-        url: 'https://localbuka.com/contact',
+        '@id': 'https://www.localbuka.com/contact#webpage',
+        url: 'https://www.localbuka.com/contact',
         name: 'Contact LocalBuka - Customer Support & Restaurant Partnerships',
         description:
           'Questions, listings or partnerships? Tell us what you need and we will reply as soon as we can.',
-        isPartOf: { '@id': 'https://localbuka.com/#website' },
+        isPartOf: { '@id': 'https://www.localbuka.com/#website' },
         mainEntity: {
           '@type': 'Organization',
           name: 'LocalBuka',
-          url: 'https://localbuka.com',
+          url: 'https://www.localbuka.com',
           email: info.supportEmail,
-          telephone: info.primaryPhone,
+          ...(primaryPhone ? { telephone: primaryPhone } : {}),
           address: {
             '@type': 'PostalAddress',
             addressLocality: info.locationCity,
@@ -161,13 +171,13 @@ export default function ContactPage() {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: 'https://localbuka.com',
+            item: 'https://www.localbuka.com',
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'Contact Us',
-            item: 'https://localbuka.com/contact',
+            item: 'https://www.localbuka.com/contact',
           },
         ],
       },
@@ -705,17 +715,22 @@ export default function ContactPage() {
               key: 'call',
               icon: '/contact/icon-phone.png',
               title: 'Call us',
-              content: (
+              content: !primaryPhone ? (
+                <>
+                  <p>Send us a message with the form above</p>
+                  <p>and ask for a call back.</p>
+                </>
+              ) : (
                 <>
                   <p>
                     <a
                       href={phoneHref}
                       className="hover:text-[#0A1E44] hover:underline focus-visible:outline-2 focus-visible:outline-[#0A1E44] rounded"
                     >
-                      {info.primaryPhone}
+                      {primaryPhone}
                     </a>
                   </p>
-                  {info.tollFreePhone && <p>Toll-Free: {info.tollFreePhone}</p>}
+                  {tollFreePhone && <p>Toll-Free: {tollFreePhone}</p>}
                 </>
               ),
             },

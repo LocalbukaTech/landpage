@@ -68,7 +68,7 @@ export default function RewardsPage() {
     referral?.shareLink ||
     (typeof window !== "undefined"
       ? `${window.location.origin}/?ref=${displayCode}`
-      : `https://localbuka.com/?ref=${displayCode}`);
+      : `https://www.localbuka.com/?ref=${displayCode}`);
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(displayCode);

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "Privacy Policy & Terms - LocalBuka",
     description: "Read LocalBuka's Privacy Policy, Terms of Service, and Community Guidelines.",
     type: "website",
-    url: "https://localbuka.com/privacy",
+    url: "https://www.localbuka.com/privacy",
   },
   twitter: {
     card: "summary",

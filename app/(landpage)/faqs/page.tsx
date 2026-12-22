@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import Link from 'next/link';
 import {Footer} from '@/components/layout/footer';
 import {Navbar} from '@/components/layout/navbar';
 import SectionHeader from '@/components/SectionHeader';
@@ -21,8 +22,8 @@ const FAQPage = () => {
     '@graph': [
       {
         '@type': 'FAQPage',
-        '@id': 'https://localbuka.com/faqs#faqpage',
-        url: 'https://localbuka.com/faqs',
+        '@id': 'https://www.localbuka.com/faqs#faqpage',
+        url: 'https://www.localbuka.com/faqs',
         name: 'LocalBuka Frequently Asked Questions',
         mainEntity: allFaqItems.map((faq) => ({
           '@type': 'Question',
@@ -40,13 +41,13 @@ const FAQPage = () => {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: 'https://localbuka.com',
+            item: 'https://www.localbuka.com',
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'FAQs',
-            item: 'https://localbuka.com/faqs',
+            item: 'https://www.localbuka.com/faqs',
           },
         ],
       },
@@ -65,7 +66,7 @@ const FAQPage = () => {
           {/* Header */}
           <div className='text-center mb-12'>
             <div className='flex flex-row justify-center w-full'>
-              <SectionHeader title='Frequently Asked Questions' />
+              <SectionHeader as='h1' title='Frequently Asked Questions' />
             </div>
             <p className='text-gray-600 dark:text-gray-400 mt-4 max-w-2xl mx-auto'>
               Find answers to common questions about LocalBuka. Can&apos;t find
@@ -126,7 +127,9 @@ const FAQPage = () => {
                         <AccordionTrigger className='hover:no-underline px-4 text-left'>
                           {faq.question}
                         </AccordionTrigger>
-                        <AccordionContent className='text-gray-600 dark:text-gray-400 px-4 pb-4'>
+                        <AccordionContent
+                          forceMount
+                          className='text-gray-600 dark:text-gray-400 px-4 pb-4'>
                           {faq.answer}
                         </AccordionContent>
                       </AccordionItem>
@@ -146,11 +149,24 @@ const FAQPage = () => {
                 We&apos;re here to help. Reach out to our support team for
                 personalized assistance.
               </p>
-              <a
-                href='mailto:support@localbuka.com'
+              <Link
+                href='/contact'
                 className='inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary/90 transition-colors'>
                 Contact Support
-              </a>
+              </Link>
+              <p className='mt-4 text-sm text-gray-600 dark:text-gray-400'>
+                You can also email{' '}
+                <a
+                  href='mailto:support@localbuka.com'
+                  className='underline underline-offset-4'>
+                  support@localbuka.com
+                </a>{' '}
+                or read our{' '}
+                <Link href='/privacy' className='underline underline-offset-4'>
+                  Privacy Policy and Terms
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </div>

@@ -40,7 +40,7 @@ export default function EmailTemplatesGalleryPage() {
       pointsEarned,
       currentBalance,
       referralCode,
-      appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://localbuka.com',
+      appUrl: typeof window !== 'undefined' ? window.location.origin : 'https://www.localbuka.com',
     };
 
     switch (selectedTemplate) {

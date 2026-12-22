@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     title: 'Join the LocalBuka Waitlist — Get Early Access',
     description:
       'Be the first to experience the LocalBuka App. Sign up for early access and get notified when we launch!',
-    url: 'https://localbuka.com/join-waitlist',
+    url: 'https://www.localbuka.com/join-waitlist',
     images: [
       {
         url: '/images/og-image.png',

@@ -20,7 +20,7 @@ export const faqCategories: FAQCategory[] = [
       {
         question: 'How do I sign up for LocalBuka?',
         answer:
-          'You can sign up using your email address or Gmail accounts on our app.',
+          'Select "Sign up" and register with your email address or your Google account. You can browse restaurants, videos and articles without an account.',
       },
       {
         question: 'Is LocalBuka free to use?',
@@ -90,7 +90,7 @@ export const faqCategories: FAQCategory[] = [
       {
         question: 'Can I use LocalBuka offline?',
         answer:
-          'Some features, like viewing saved favorites, are accessible offline. However, features like live tracking require an internet connection.',
+          'Some features, like viewing saved favorites, are accessible offline. However, searching for restaurants and watching videos require an internet connection.',
       },
     ],
   },
@@ -105,12 +105,47 @@ export const faqCategories: FAQCategory[] = [
       {
         question: 'Can I control what data LocalBuka collects?',
         answer:
-          'Yes, you can manage your data preferences in your account\'s "Privacy Settings" section.',
+          'Yes. You can turn off location access in your browser or device settings, choose "Essential Cookies Only" on the cookie notice, and delete your account at any time. Email support@localbuka.com if you would like a copy of your data or want it removed.',
       },
       {
         question: 'How do I report inappropriate content or behavior?',
         answer:
           'Use the "Report" option for the offending content or contact support directly.',
+      },
+    ],
+  },
+  {
+    category: 'Advertising and Cookies',
+    faqs: [
+      {
+        question: 'Does LocalBuka show ads?',
+        answer:
+          'LocalBuka is free to use, and some pages may show ads served by Google AdSense. Ads from Google are labelled "Advertisement" so you can tell them apart from restaurant listings, reviews and articles.',
+      },
+      {
+        question: 'How are cookies used for advertising?',
+        answer:
+          'Google and its partners use cookies to show ads based on your visits to LocalBuka and other websites. Section 2.8 of our Privacy Policy explains this in full.',
+      },
+      {
+        question: 'How do I turn off personalised ads?',
+        answer:
+          'Choose "Essential Cookies Only" on our cookie notice, or switch off personalised ads for your Google account at adssettings.google.com. You will still see ads, but they will not be based on your activity.',
+      },
+    ],
+  },
+  {
+    category: 'Contact and Support',
+    faqs: [
+      {
+        question: 'How do I contact LocalBuka?',
+        answer:
+          'Send a message through the form on our Contact page or email support@localbuka.com. Include the email address on your account if your question is about your account.',
+      },
+      {
+        question: 'How do I add or correct a restaurant listing?',
+        answer:
+          'Restaurant owners can sign in and choose "List Restaurant" to add their buka or restaurant. To correct an existing listing, contact us with the restaurant name, its address and what needs to change.',
       },
     ],
   },

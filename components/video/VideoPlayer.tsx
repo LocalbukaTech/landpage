@@ -738,7 +738,7 @@ export function VideoPlayer({
                       description: 'Your post has been removed.',
                     });
                     setShowDeleteConfirm(false);
-                    router.push('/feed');
+                    router.push('/');
                   },
                   onError: (error: any) => {
                     console.error('Delete post failed:', error);

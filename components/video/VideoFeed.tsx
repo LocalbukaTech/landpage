@@ -15,7 +15,6 @@ import {useBatchReportViews} from '@/lib/api/services/insights.hooks';
 import {useRequireAuth} from '@/hooks/useRequireAuth';
 import {ensureHttps, getOptimizedVideoUrl, getVideoThumbnailUrl} from '@/lib/utils';
 import {AdFeedCard} from '@/components/video/AdFeedCard';
-import {AdActionBar} from '@/components/video/AdActionBar';
 
 const FEED_MUTED_SESSION_KEY = 'localbuka:feed-muted';
 const AD_INTERVAL = 5; // Insert an In-Feed Ad card every 5 posts
@@ -328,7 +327,7 @@ export function VideoFeed({
           </div>
         )}
 
-        {currentPost ? (
+        {currentPost && (
           <div className='absolute right-2 bottom-20 md:static md:right-auto md:bottom-auto z-10'>
             <ActionBar
               post={currentPost}
@@ -337,10 +336,6 @@ export function VideoFeed({
               onSaveToggle={() => toggleSaveMutation.mutate(currentPost.id)}
               hideFollowButton={hideFollowButton}
             />
-          </div>
-        ) : (
-          <div className='absolute right-2 bottom-20 md:static md:right-auto md:bottom-auto z-10'>
-            <AdActionBar />
           </div>
         )}
 

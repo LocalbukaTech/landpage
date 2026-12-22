@@ -10,7 +10,7 @@ import CoreValues from './_components/CoreValues';
 import GetStarted from './_components/GetStarted';
 
 export const metadata: Metadata = {
-  title: 'About Us | LocalBuka',
+  title: 'About Us',
   description:
     'LocalBuka is a community-driven platform that connects food lovers with the best local restaurants and hidden culinary gems across Africa.',
 };

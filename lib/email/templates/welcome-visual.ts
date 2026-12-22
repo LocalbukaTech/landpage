@@ -3,7 +3,7 @@ import { escapeHtml } from '../base-layout';
 
 export function renderWelcomeVisualEmail(data: EmailDynamicData = {}): EmailRenderResult {
   const name = data.name ? escapeHtml(data.name.trim()) : 'Bolaji';
-  const appUrl = data.appUrl || 'https://localbuka.com';
+  const appUrl = data.appUrl || 'https://www.localbuka.com';
   const exploreUrl = data.exploreUrl || `${appUrl}/buka`;
 
   const subject = `Welcome to LocalBuka, ${name}! Good food starts here`;
@@ -167,7 +167,7 @@ The LocalBuka Team
     text,
     defaultData: {
       name: 'Bolaji',
-      exploreUrl: 'https://localbuka.com/buka',
+      exploreUrl: 'https://www.localbuka.com/buka',
     },
   };
 }

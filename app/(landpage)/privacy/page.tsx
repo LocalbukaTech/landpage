@@ -64,12 +64,12 @@ const PrivacyPage = () => {
     '@graph': [
       {
         '@type': 'WebPage',
-        '@id': 'https://localbuka.com/privacy#webpage',
-        url: 'https://localbuka.com/privacy',
+        '@id': 'https://www.localbuka.com/privacy#webpage',
+        url: 'https://www.localbuka.com/privacy',
         name: 'Privacy Policy, Terms of Service & Community Guidelines | LocalBuka',
         description:
           'Official Privacy Policy, Terms of Service, Community Guidelines, and Google AdSense Cookie Disclosures for LocalBuka.',
-        isPartOf: { '@id': 'https://localbuka.com/#website' },
+        isPartOf: { '@id': 'https://www.localbuka.com/#website' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -78,13 +78,13 @@ const PrivacyPage = () => {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: 'https://localbuka.com',
+            item: 'https://www.localbuka.com',
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'Privacy Policy & Terms',
-            item: 'https://localbuka.com/privacy',
+            item: 'https://www.localbuka.com/privacy',
           },
         ],
       },
@@ -110,7 +110,7 @@ const PrivacyPage = () => {
           <div className='relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center'>
             <GoBack color='black' />
             <h1 className='text-3xl font-bold text-black ml-4'>
-              Privacy Policy
+              Privacy Policy &amp; Terms
             </h1>
           </div>
         </header>
@@ -608,6 +608,21 @@ const PrivacyPage = () => {
                       www.aboutads.info
                     </a>
                     .
+                  </p>
+                  <p className='mb-4 text-foreground/80'>
+                    You can read{' '}
+                    <a
+                      href='https://policies.google.com/technologies/partner-sites'
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='text-primary underline hover:opacity-80'
+                    >
+                      how Google uses information from sites that use its
+                      services
+                    </a>
+                    . You can also choose &ldquo;Essential Cookies Only&rdquo;
+                    on our cookie notice, or block and delete cookies in your
+                    browser settings.
                   </p>
                 </div>
               </section>
@@ -1231,6 +1246,18 @@ const PrivacyPage = () => {
                     </a>
                   </li>
                   <li>
+                    <strong className='text-foreground'>Contact form:</strong>{' '}
+                    <a href='/contact' className='text-primary hover:underline'>
+                      www.localbuka.com/contact
+                    </a>
+                  </li>
+                  <li>
+                    <strong className='text-foreground'>FAQs:</strong>{' '}
+                    <a href='/faqs' className='text-primary hover:underline'>
+                      www.localbuka.com/faqs
+                    </a>
+                  </li>
+                  <li>
                     <strong className='text-foreground'>In-App:</strong> Help
                     Desk and Feedback section within the LocalBuka app.
                   </li>
@@ -1248,9 +1275,9 @@ const PrivacyPage = () => {
                     with the subject &ldquo;Account Appeal.&rdquo;
                   </li>
                 </ul>
-                {/* <p className='mt-4 text-sm text-muted-foreground'>
-                  <strong>Last Updated:</strong> December 10, 2025
-                </p> */}
+                <p className='mt-4 text-sm text-muted-foreground'>
+                  <strong>Last Updated:</strong> December 22, 2026
+                </p>
                 <p className='mt-2 text-sm text-muted-foreground'>
                   We reserve the right to update these policies at any time.
                   Changes will be posted on this page with an updated revision

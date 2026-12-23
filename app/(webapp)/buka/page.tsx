@@ -301,7 +301,7 @@ export default function BukaPage() {
               type='button'
               onClick={handleGoBack}
               disabled={isNavigatingBack}
-              className='absolute top-4 left-4 md:top-8 md:left-8 z-20 flex items-center justify-center w-10 h-10 rounded-full border border-white/40 text-white hover:bg-white/10 active:scale-95 transition-all bg-black/20 backdrop-blur-xs cursor-pointer disabled:opacity-70'
+              className='absolute top-4 left-4 md:top-8 md:left-8 z-20 flex items-center justify-center w-10 h-10 rounded-full buka-glass text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer disabled:opacity-70'
               aria-label='Go back'>
               {isNavigatingBack ? (
                 <Loader2 size={18} className='animate-spin' />
@@ -317,8 +317,8 @@ export default function BukaPage() {
               className='absolute bottom-0 left-0 z-5 pointer-events-none object-contain object-bottom-left'
             />
 
-            <div className='absolute bottom-6 left-4 right-4 md:bottom-16 md:left-8 md:right-auto md:max-w-xl z-10 flex flex-col gap-4 md:gap-5'>
-              <h1 className='text-white text-2xl md:text-[34px] font-extrabold leading-tight min-h-[40px] md:min-h-[50px] flex items-center'>
+            <div className='absolute bottom-6 left-4 right-4 md:left-8 md:right-auto md:w-full md:max-w-[420px] roomy:bottom-16 roomy:max-w-xl z-10 flex flex-col gap-3 roomy:gap-5 buka-glass rounded-3xl p-5 roomy:p-6'>
+              <h1 className='text-white text-2xl roomy:text-[30px] font-extrabold leading-tight min-h-[60px] roomy:min-h-[75px] flex items-center'>
                 <Typewriter
                   words={BUKA_HERO_LANGUAGES.map((item) => item.headline)}
                   typingSpeed={50}
@@ -329,7 +329,7 @@ export default function BukaPage() {
                   cursorClassName='bg-[#fbbe15] w-[3px]'
                 />
               </h1>
-              <div className='min-h-[44px] flex items-center'>
+              <div className='min-h-[46px] roomy:min-h-[52px] flex items-center'>
                 <AnimatePresence mode='wait'>
                   <motion.p
                     key={activeHeroLangIndex}
@@ -337,7 +337,7 @@ export default function BukaPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
                     transition={{ duration: 0.25 }}
-                    className='text-white/80 text-sm md:text-base leading-relaxed'>
+                    className='text-white/80 text-sm roomy:text-base leading-relaxed'>
                     {activeHeroContent.body}
                   </motion.p>
                 </AnimatePresence>
@@ -345,7 +345,7 @@ export default function BukaPage() {
               <div className='flex flex-row gap-3 md:gap-4 w-full'>
                 <Link
                   href='/buka/restaurant'
-                  className='flex-1 md:flex-none md:w-fit text-center px-6 md:px-10 py-3 md:py-3.5 bg-[#fbbe15] text-[#1a1a1a] text-sm font-semibold rounded-lg hover:bg-[#e5ac10] transition-colors cursor-pointer border-none'>
+                  className='flex-1 md:flex-none md:w-fit text-center px-4 roomy:px-10 py-3 md:py-3.5 bg-[#fbbe15] text-[#1a1a1a] text-sm font-semibold rounded-lg hover:bg-[#e5ac10] transition-colors cursor-pointer border-none'>
                   Explore Restaurants
                 </Link>
                 <button
@@ -354,7 +354,7 @@ export default function BukaPage() {
                       router.push('/buka/my-restaurant');
                     });
                   }}
-                  className='flex-1 md:flex-none md:w-fit text-center px-6 md:px-10 py-3 md:py-3.5 bg-[#fbbe15] text-[#1a1a1a] text-sm font-semibold rounded-lg hover:bg-[#e5ac10] transition-colors cursor-pointer border-none'>
+                  className='flex-1 md:flex-none md:w-fit text-center px-4 roomy:px-10 py-3 md:py-3.5 relative buka-glass text-white text-sm font-semibold rounded-lg hover:bg-white/10 transition-colors cursor-pointer'>
                   List Restaurant
                 </button>
               </div>

@@ -101,7 +101,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     icon: Ticket,
   },
   {
-    name: 'Ambassadors',
+    name: 'Interns',
     href: '/secure-admin/ambassadors',
     icon: Handshake,
   },

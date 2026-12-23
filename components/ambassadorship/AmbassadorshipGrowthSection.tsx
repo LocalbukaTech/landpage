@@ -57,7 +57,7 @@ export function AmbassadorshipGrowthSection() {
             <div className='relative w-full max-w-[536.22px] aspect-[536.22/669.72] lg:h-[669.72px] rounded-[36px] sm:rounded-[54.72px] overflow-hidden bg-[#E5E0CF] shadow-sm'>
               <Image
                 src='/images/ambassadorship/growth-team.webp'
-                alt='LocalBuka Ambassadorship mentors and participants collaborating'
+                alt='LocalBuka Internship mentors and participants collaborating'
                 fill
                 sizes='(max-width: 1024px) 100vw, 536px'
                 className='object-cover object-center'

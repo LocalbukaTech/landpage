@@ -76,7 +76,7 @@ export function FooterMew() {
                     href='/ambassadorship'
                     className='text-white hover:text-[#FFC727] transition-colors leading-snug block'
                   >
-                    Ambassadorship
+                    Internship Program
                     <br />
                     Program
                   </Link>

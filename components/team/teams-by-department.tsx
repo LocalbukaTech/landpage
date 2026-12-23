@@ -45,7 +45,7 @@ export function TeamsByDepartment({ initialTeam }: TeamsByDepartmentProps) {
                 one goal: making it easier to find good local food and the
                 people who cook it. Want to work with us? Read about the{' '}
                 <Link href='/ambassadorship' className='font-semibold underline underline-offset-4'>
-                  Ambassadorship Program
+                  Internship Program
                 </Link>{' '}
                 or{' '}
                 <Link href='/contact' className='font-semibold underline underline-offset-4'>

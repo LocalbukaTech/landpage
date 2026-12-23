@@ -143,7 +143,7 @@ export default function AdminAmbassadorsPage() {
         <div>
           <h1 className='text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2'>
             <Handshake className='w-6 h-6 text-[#FBBE15]' />
-            Ambassador Applications
+            Internship Applications
           </h1>
           <p className='text-xs sm:text-sm text-muted-foreground mt-1'>
             Review applications to the Internship &amp; Talent Development Program, then approve
@@ -242,7 +242,7 @@ export default function AdminAmbassadorsPage() {
               <Handshake className='w-10 h-10 text-muted-foreground/50 mx-auto' />
               <p className='text-sm font-medium text-foreground'>No applications found</p>
               <p className='text-xs text-muted-foreground'>
-                Applications submitted at //apply appear here.
+                Applications submitted at /ambassadorship/apply appear here.
               </p>
             </div>
           ) : (

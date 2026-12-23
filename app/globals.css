@@ -2,8 +2,6 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
-/* Screens with room for the full-size Buka hero panel below the lit sign */
-@custom-variant roomy (@media (min-width: 1280px) and (min-height: 860px));
 
 @theme inline {
   --color-background: var(--background);

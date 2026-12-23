@@ -18,7 +18,7 @@ export function AmbassadorshipHero({
       {/* Full-bleed Background Image */}
       <Image
         src='/images/ambassadorship/hero-meeting.webp'
-        alt='LocalBuka Ambassadorship team collaboration session'
+        alt='LocalBuka Internship team collaboration session'
         fill
         priority
         sizes='100vw'

@@ -18,7 +18,7 @@ const PROGRAM_PILLARS = [
     title: 'Learn & grow',
     description: 'Structured training and mentorship in your chosen area.',
     image: '/images/ambassadorship/benefit-learn.webp',
-    alt: 'LocalBuka Ambassadorship training and mentorship group discussion',
+    alt: 'LocalBuka Internship training and mentorship group discussion',
   },
   {
     title: 'Real projects',

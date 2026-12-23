@@ -53,7 +53,7 @@ export function AmbassadorshipNav({
 
         {/* Center Glass Pill Navigation (Desktop) */}
         <nav
-          aria-label='Ambassadorship navigation'
+          aria-label='Internship navigation'
           className='hidden md:flex items-center gap-7 lg:gap-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 px-7 lg:px-9 py-3 shadow-lg'
         >
           {NAV_LINKS.map((item) =>

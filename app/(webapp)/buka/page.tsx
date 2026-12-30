@@ -10,7 +10,6 @@ import { Typewriter } from '@/components/anim/Typewriter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { DisplayAd } from '@/components/ads/DisplayAd';
-import { BukaGuide } from '@/components/buka/BukaGuide';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -466,8 +465,6 @@ export default function BukaPage() {
           </div>
         </div>
       </div>
-
-      <BukaGuide />
     </>
   );
 }

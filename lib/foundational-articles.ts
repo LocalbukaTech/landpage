@@ -44,7 +44,19 @@ export const FOUNDATIONAL_ARTICLES: FoundationalArticle[] = [
 <p>We go through these checks in more detail in <a href="/blog/hygiene-and-trust-in-local-dining">how to judge food hygiene when you eat out</a>.</p>
 <h2>Go early, and go hungry</h2>
 <p>The best dishes sell out. Arriving between noon and one o'clock gives you the widest choice, while late afternoon is often down to whatever is left. If you find a place you like, learn which day they cook your favourite soup, because many bukas rotate their menu through the week.</p>
-<p>To find somewhere near you, open <a href="/buka">Buka Explorer</a> and search by city or cuisine. If you want to understand the soups before you order, read our guide to <a href="/blog/regional-soups-nigeria">six Nigerian soups and the ingredients behind them</a>.</p>
+<h2>Browse by cuisine</h2>
+<p>If you already know what you feel like eating, start with the cooking style:</p>
+<ul>
+<li><strong><a href="/buka/yoruba-cuisine">Yoruba</a>.</strong> Amala with ewedu and gbegiri, efo riro, and ofada rice with pepper sauce.</li>
+<li><strong><a href="/buka/igbo-cuisine">Igbo</a>.</strong> Oha and bitterleaf soups, ofe nsala, abacha and okpa.</li>
+<li><strong><a href="/buka/hausa-cuisine">Hausa</a>.</strong> Tuwo shinkafa with miyan kuka or miyan taushe, masa and suya.</li>
+<li><strong><a href="/buka/calabar-cuisine">Calabar</a>.</strong> Edikang ikong, afang and ekpang nkukwo, often cooked with seafood.</li>
+<li><strong><a href="/buka/edo-cuisine">Edo</a>.</strong> Black soup, owo soup and other dishes from Benin and beyond.</li>
+</ul>
+<h2>Find a good buka near you</h2>
+<p><a href="/buka">Buka Explorer</a> lists bukas and restaurants together, so you can compare a quick lunch spot with somewhere to sit down for the evening. Allow location access to see places around you, or <a href="/buka/restaurant">search by city or area</a>.</p>
+<p>Open a listing to check the address, the average rating and what other diners have written. Ratings are the opinions of diners and of Google users, so read a few reviews before you decide, and call ahead if you are travelling far. If you have a question about a listing, <a href="/contact">contact us</a>.</p>
+<p>If you want to understand the soups before you order, read our guide to <a href="/blog/regional-soups-nigeria">six Nigerian soups and the ingredients behind them</a>.</p>
 `,
   },
   {

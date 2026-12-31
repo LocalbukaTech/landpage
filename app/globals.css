@@ -404,3 +404,8 @@
     pointer-events: none;
   }
 }
+
+/* Google keeps an ad's height reserved even when it has no ad to show */
+ins.adsbygoogle[data-ad-status='unfilled'] {
+  display: none !important;
+}
